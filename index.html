@@ -67,21 +67,25 @@
 
   /* hero */
   .hero{position:relative;min-height:100vh;display:flex;align-items:center;padding:140px 0 100px;overflow:hidden;color:#f5f5f7;
-    background:radial-gradient(1200px 700px at 50% 20%,#34312d 0%,#1d1d1f 55%,#111112 100%)}
-  .topo{position:absolute;inset:0;background:url(images/topo.svg) center/cover no-repeat;pointer-events:none}
-  .hero .topo{opacity:.09}
-  .hero::after{content:"";position:absolute;inset:0;pointer-events:none;
-    background:radial-gradient(600px 300px at 50% 32%,rgba(216,174,112,.16),transparent 70%)}
+    background:linear-gradient(180deg,#1d1d1f 0%,#141415 100%)}
+  .topo{position:absolute;inset:0;pointer-events:none;--band:255,222,160}
+  .topo::before{content:"";position:absolute;inset:0;background:url(images/topo.svg) center/cover no-repeat;opacity:var(--topo-o,.1)}
+  .topo::after{content:"";position:absolute;inset:0;
+    -webkit-mask:url(images/topo.svg) center/cover no-repeat;mask:url(images/topo.svg) center/cover no-repeat;
+    background:linear-gradient(115deg,transparent 0%,transparent 44%,rgba(var(--band),.7) 48.5%,rgba(var(--band),1) 50%,rgba(var(--band),.7) 51.5%,transparent 56%,transparent 100%);
+    background-size:400% 400%;background-position:calc(var(--shine,0) * 1%) 50%;opacity:var(--shine-o,.9)}
+  .hero .topo{--topo-o:.09;--shine-o:.4}
   .hero .wrap{position:relative;z-index:1;text-align:center;width:100%}
   .mark{position:relative;width:132px;margin:0 auto 40px}
-  .mark img{border-radius:10px;box-shadow:0 30px 60px -20px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.06),0 0 80px -10px rgba(216,174,112,.35)}
+  .mark img{border-radius:10px;box-shadow:0 30px 60px -20px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.06)}
   .mark::after{content:"";position:absolute;inset:0;border-radius:10px;background:linear-gradient(135deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 40%);pointer-events:none}
   .hero h1{font-family:"Roboto Condensed",sans-serif;font-weight:700;font-size:clamp(3rem,9vw,6.4rem);line-height:.98;letter-spacing:-.005em;
-    background:var(--shine);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 20px rgba(216,174,112,.18))}
+    background:var(--shine);-webkit-background-clip:text;background-clip:text;color:transparent}
   .hero h1 b{background:linear-gradient(180deg,#d8463d 0%,#A82720 60%,#8a1e18 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
   .hero .sub{font-family:"Roboto Condensed",sans-serif;font-weight:700;color:var(--red);letter-spacing:.6em;font-size:clamp(1rem,2.4vw,1.6rem);margin:10px 0 0 .6em}
-  .hero .tag{font-size:clamp(1.25rem,2.6vw,1.75rem);font-weight:600;letter-spacing:-.02em;color:#f5f5f7;margin-top:34px}
-  .hero .intro{color:var(--muted-dark);font-size:clamp(1rem,1.5vw,1.2rem);max-width:600px;margin:14px auto 0}
+  .hero .rule{width:min(600px,86%);height:2px;margin:26px auto 22px;background:var(--shine)}
+  .hero .tag{font-size:clamp(1.15rem,2.9vw,2rem);font-weight:500;letter-spacing:.34em;text-transform:uppercase;color:#ECE7DE;margin-left:.34em}
+  .hero .intro{color:var(--muted-dark);font-size:clamp(1rem,1.5vw,1.2rem);max-width:600px;margin:26px auto 0}
   .cta{display:flex;gap:28px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:36px}
 
   /* services */
@@ -97,7 +101,7 @@
 
   /* fleet (dark tile) */
   .dark{position:relative;background:var(--black);color:#f5f5f7;overflow:hidden}
-  .dark .topo{opacity:.06}
+  .dark .topo{--topo-o:.06;--shine-o:.3}
   .dark .wrap{position:relative}
   .dark .lead{color:var(--muted-dark)}
   .fleet{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:64px}
@@ -127,7 +131,7 @@
 
   /* contact */
   .contact-sec{position:relative;overflow:hidden}
-  .contact-sec .topo{opacity:.14}
+  .contact-sec .topo{--topo-o:.14;--shine-o:.35;--band:196,146,78}
   .contact{position:relative;display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:start}
   @media(max-width:860px){.contact{grid-template-columns:1fr;gap:40px}}
   .info{margin-top:36px;display:grid;gap:12px}
@@ -164,7 +168,7 @@
       <li><a href="#process">Process</a></li>
       <li><a href="#contact">Contact</a></li>
     </ul>
-    <a href="#contact" class="btn btn-gold">Get a Quote</a>
+    <a href="#contact" class="btn btn-gold">Request Quote</a>
   </nav>
 </header>
 
@@ -175,10 +179,11 @@
       <div class="mark reveal"><img src="images/logo-mark.svg" alt="Caudill & Jones drone logo mark"></div>
       <h1 class="reveal">CAUDILL <b>&amp;</b> JONES</h1>
       <div class="sub reveal">INSPECTIONS</div>
-      <p class="tag reveal">Certainty from above.</p>
+      <div class="rule reveal"></div>
+      <p class="tag reveal">Certainty from above</p>
       <p class="intro reveal">FAA Part 107 certified thermal imaging, inspections and mapping, delivered by people who understand buildings and building systems.</p>
       <div class="cta reveal">
-        <a href="#contact" class="btn btn-gold">Request a Quote</a>
+        <a href="#contact" class="btn btn-gold">Request Quote</a>
         <a href="#services" class="link">Explore services</a>
       </div>
     </div>
@@ -282,7 +287,7 @@
           </select>
         </label>
         <label>Project details<textarea name="message" placeholder="Site location and what you need"></textarea></label>
-        <button class="btn btn-dark" type="submit">Send Request</button>
+        <button class="btn btn-dark" type="submit">Request Quote</button>
       </form>
     </div>
   </section>
@@ -304,6 +309,22 @@
     el.style.transitionDelay = ((i % 3) * 80) + 'ms';
     io.observe(el);
   });
+  // Topographic shimmer: a light band sweeps across the contour lines as each section scrolls past.
+  var topos = Array.prototype.slice.call(document.querySelectorAll('.topo'));
+  var ticking = false;
+  function shimmer(){
+    var vh = window.innerHeight;
+    topos.forEach(function(t){
+      var r = t.getBoundingClientRect();
+      var prog = (vh - r.top) / (vh + r.height);           // 0 entering bottom, 1 leaving top
+      prog = Math.max(0, Math.min(1, prog));
+      t.style.setProperty('--shine', (100 - prog * 100).toFixed(2));
+    });
+    ticking = false;
+  }
+  window.addEventListener('scroll', function(){ if(!ticking){ ticking = true; requestAnimationFrame(shimmer); } }, {passive:true});
+  window.addEventListener('resize', shimmer);
+  shimmer();
   document.getElementById('quote').addEventListener('submit', function(e){
     e.preventDefault();
     var f = e.target;

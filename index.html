@@ -151,27 +151,38 @@
   footer a:hover{color:var(--text)}
 
 
-  /* drone scan reveal */
-  .scan{position:relative;background:linear-gradient(145deg,#1d1d1f,#2a2a2c)!important;padding:0!important}
-  .scan::before{content:"";position:absolute;inset:0;background:url(images/topo.svg) center/cover;opacity:.12}
-  .scan img{position:relative;clip-path:inset(0 100% 0 0)}
-  .scan .track{position:absolute;top:0;bottom:0;left:-12%;width:0;z-index:2;pointer-events:none;opacity:0}
-  .scan .beam{position:absolute;top:0;bottom:0;left:-1px;width:2px;background:linear-gradient(180deg,transparent,rgba(255,226,170,.95) 20%,#fff3dc 50%,rgba(255,226,170,.95) 80%,transparent);box-shadow:0 0 14px 3px rgba(216,174,112,.55)}
-  .scan .drone{position:absolute;top:50%;left:0;width:80px;transform:translate(-50%,-50%);filter:drop-shadow(0 10px 10px rgba(0,0,0,.45))}
-  .scan .drone svg{width:100%;display:block;animation:bob 1.2s ease-in-out infinite}
-  .scan .prop{animation:spin .12s linear infinite}
+  /* drone lidar scan reveal */
+  .scan{position:relative;overflow:visible!important;background:none!important;padding:0!important;border-radius:20px}
+  .scan .bed{position:absolute;inset:0;border-radius:20px;overflow:hidden;background:linear-gradient(145deg,#1d1d1f,#2a2a2c)}
+  .scan .bed::before{content:"";position:absolute;inset:0;background:url(images/topo.svg) center/cover;opacity:.12}
+  .scan .bed img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;clip-path:inset(0 0 100% 0)}
+  .scan .track{position:absolute;left:0;right:0;top:-70px;height:0;z-index:5;pointer-events:none;opacity:0}
+  .scan .beam{position:absolute;left:0;right:0;top:-1px;height:2px;opacity:0;
+    background:repeating-linear-gradient(90deg,rgba(255,214,150,1) 0 3px,rgba(255,214,150,.25) 3px 6px);
+    box-shadow:0 0 10px 1px rgba(216,174,112,.7),0 -6px 18px -4px rgba(216,174,112,.5)}
+  .scan .fan{position:absolute;left:0;top:0;width:100%;height:34px;overflow:visible;opacity:0}
+  .scan .fan line{stroke:rgba(255,206,140,.55);stroke-width:.8;vector-effect:non-scaling-stroke;animation:flicker .18s steps(2) infinite}
+  .scan .fan line:nth-child(odd){animation-delay:.09s}
+  @keyframes flicker{50%{stroke:rgba(255,206,140,.18)}}
+  .scan .drone{position:absolute;left:50%;top:34px;width:46px;transform:translate(-50%,-50%)}
+  .scan .drone svg{width:100%;display:block;animation:bob 1s ease-in-out infinite}
+  .scan .shadow{position:absolute;left:calc(50% + 16px);top:58px;width:40px;height:40px;transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(closest-side,rgba(0,0,0,.45),rgba(0,0,0,0));filter:blur(3px)}
+  .scan .prop{animation:spin .09s linear infinite}
   .scan .prop.r{animation-direction:reverse}
   @keyframes spin{to{transform:rotate(360deg)}}
-  @keyframes bob{50%{transform:translateY(-3px) rotate(1deg)}}
-  .scan.go img{animation:reveal 2.6s cubic-bezier(.45,.05,.55,.95) forwards}
-  .scan.go .track{animation:fly 2.6s cubic-bezier(.45,.05,.55,.95) forwards}
-  @keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-  @keyframes fly{0%{left:0;opacity:1}100%{left:100%;opacity:1}}
-  .scan.done .track{animation:leave .7s ease-in forwards}
-  @keyframes leave{from{left:100%;opacity:1}to{left:118%;opacity:0}}
+  @keyframes bob{50%{transform:translate(.6px,-1.5px) rotate(-1.5deg)}}
+  .scan.go .bed img{animation:reveal 1.9s linear forwards}
+  .scan.go .track{animation:fly 1.9s linear forwards}
+  .scan.go .beam,.scan.go .fan{animation:beamon 1.9s linear forwards}
+  @keyframes fly{0%{top:-70px;opacity:0}6%{opacity:1}18%{top:0}100%{top:100%;opacity:1}}
+  @keyframes reveal{0%,18%{clip-path:inset(0 0 100% 0)}100%{clip-path:inset(0 0 0 0)}}
+  @keyframes beamon{0%,16%{opacity:0}19%,97%{opacity:1}100%{opacity:0}}
+  .scan.done .track{animation:leave .6s ease-in forwards}
+  @keyframes leave{from{top:100%;opacity:1}to{top:calc(100% + 90px);opacity:0}}
   .scan figcaption{position:absolute;left:14px;bottom:12px;z-index:3;font-size:.78rem;color:#fff;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:5px 11px;border-radius:980px;opacity:0;transition:opacity .6s}
   .scan.done figcaption{opacity:1}
-  @media (prefers-reduced-motion:reduce){.scan img{clip-path:none}.scan .track{display:none}.scan figcaption{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.scan .bed img{clip-path:none}.scan .track{display:none}.scan figcaption{opacity:1}}
   @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -257,21 +268,41 @@
       <div class="gallery">
         <!-- Replace each figure's text with: <img src="images/photo.jpg" alt="Description"> -->
         <figure class="reveal scan">
-          <img src="images/thermal-roof.jpg" alt="Aerial thermal image of a commercial roof edge and rooftop unit">
-          <div class="track"><div class="beam"></div><div class="drone"><svg viewBox="0 0 120 100" aria-hidden="true">
-            <g class="arms" stroke="#3a3a3d" stroke-width="7" stroke-linecap="round"><path d="M52 40L26 16M52 60L26 84M72 42L96 18M72 58L96 82"/></g>
-            <g class="prop" style="transform-origin:24px 16px"><circle cx="24" cy="16" r="17" fill="rgba(200,200,205,.16)" stroke="rgba(230,230,235,.35)" stroke-width="1"/><path d="M8 16h32" stroke="rgba(240,240,245,.55)" stroke-width="2.5" stroke-linecap="round"/></g>
-            <g class="prop r" style="transform-origin:24px 84px"><circle cx="24" cy="84" r="17" fill="rgba(200,200,205,.16)" stroke="rgba(230,230,235,.35)" stroke-width="1"/><path d="M8 84h32" stroke="rgba(240,240,245,.55)" stroke-width="2.5" stroke-linecap="round"/></g>
-            <g class="prop r" style="transform-origin:98px 16px"><circle cx="98" cy="16" r="17" fill="rgba(200,200,205,.16)" stroke="rgba(230,230,235,.35)" stroke-width="1"/><path d="M82 16h32" stroke="rgba(240,240,245,.55)" stroke-width="2.5" stroke-linecap="round"/></g>
-            <g class="prop" style="transform-origin:98px 84px"><circle cx="98" cy="84" r="17" fill="rgba(200,200,205,.16)" stroke="rgba(230,230,235,.35)" stroke-width="1"/><path d="M82 84h32" stroke="rgba(240,240,245,.55)" stroke-width="2.5" stroke-linecap="round"/></g>
-            <circle cx="24" cy="16" r="4" fill="#2a2a2c"/><circle cx="24" cy="84" r="4" fill="#2a2a2c"/><circle cx="98" cy="16" r="4" fill="#2a2a2c"/><circle cx="98" cy="84" r="4" fill="#2a2a2c"/>
-            <rect x="38" y="34" width="46" height="32" rx="11" fill="#4a4a4e" stroke="rgba(255,255,255,.25)" stroke-width="1"/>
-            <rect x="42" y="38" width="30" height="24" rx="8" fill="#5c5c61"/>
-            <rect x="46" y="44" width="16" height="12" rx="3" fill="#3a3a3d"/>
-            <rect x="82" y="40" width="14" height="20" rx="4" fill="#2a2a2c"/>
-            <circle cx="89" cy="45" r="2.6" fill="#7aa8d8"/><circle cx="89" cy="54" r="2.6" fill="#d8a46a"/>
-            <circle cx="96" cy="17" r="2" fill="#ff3b30"/><circle cx="96" cy="83" r="2" fill="#34c759"/>
-          </svg></div></div>
+          <div class="bed"><img src="images/thermal-roof.jpg" alt="Aerial thermal image of a commercial roof edge and rooftop unit"></div>
+          <div class="track">
+            <div class="beam"></div>
+            <svg class="fan" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="0" x2="50" y2="34"/><line x1="5" y1="0" x2="50" y2="34"/><line x1="10" y1="0" x2="50" y2="34"/><line x1="15" y1="0" x2="50" y2="34"/><line x1="20" y1="0" x2="50" y2="34"/><line x1="25" y1="0" x2="50" y2="34"/><line x1="30" y1="0" x2="50" y2="34"/><line x1="35" y1="0" x2="50" y2="34"/><line x1="40" y1="0" x2="50" y2="34"/><line x1="45" y1="0" x2="50" y2="34"/><line x1="50" y1="0" x2="50" y2="34"/><line x1="55" y1="0" x2="50" y2="34"/><line x1="60" y1="0" x2="50" y2="34"/><line x1="65" y1="0" x2="50" y2="34"/><line x1="70" y1="0" x2="50" y2="34"/><line x1="75" y1="0" x2="50" y2="34"/><line x1="80" y1="0" x2="50" y2="34"/><line x1="85" y1="0" x2="50" y2="34"/><line x1="90" y1="0" x2="50" y2="34"/><line x1="95" y1="0" x2="50" y2="34"/><line x1="100" y1="0" x2="50" y2="34"/></svg>
+            <div class="shadow"></div>
+            <div class="drone">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <defs>
+                <linearGradient id="dbody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b6b70"/><stop offset=".55" stop-color="#3c3c40"/><stop offset="1" stop-color="#232326"/></linearGradient>
+                <linearGradient id="darm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4a4f"/><stop offset="1" stop-color="#1f1f22"/></linearGradient>
+                <radialGradient id="dmot"><stop offset="0" stop-color="#77777c"/><stop offset="1" stop-color="#1c1c1e"/></radialGradient>
+                <radialGradient id="ddisc"><stop offset=".25" stop-color="rgba(255,255,255,0)"/><stop offset=".85" stop-color="rgba(220,220,225,.16)"/><stop offset="1" stop-color="rgba(220,220,225,.05)"/></radialGradient>
+                <radialGradient id="dlens" cx=".35" cy=".35"><stop offset="0" stop-color="#9fc4ea"/><stop offset=".5" stop-color="#1d3550"/><stop offset="1" stop-color="#05080c"/></radialGradient>
+              </defs>
+              <g fill="url(#darm)" stroke="rgba(255,255,255,.12)" stroke-width=".5">
+                <path d="M40 38 L19 21 L23 17 L44 34Z"/><path d="M60 38 L81 21 L77 17 L56 34Z"/>
+                <path d="M40 64 L17 82 L21 86 L44 68Z"/><path d="M60 64 L83 82 L79 86 L56 68Z"/>
+              </g>
+              <g><circle cx="21" cy="19" r="17" fill="url(#ddisc)"/><circle cx="79" cy="19" r="17" fill="url(#ddisc)"/><circle cx="19" cy="84" r="17" fill="url(#ddisc)"/><circle cx="81" cy="84" r="17" fill="url(#ddisc)"/></g>
+              <g class="prop" style="transform-origin:21px 19px"><path d="M6 18.2 Q21 16.5 36 19.8 Q21 21.5 6 18.2Z" fill="rgba(235,235,240,.42)"/></g>
+              <g class="prop r" style="transform-origin:79px 19px"><path d="M64 18.2 Q79 16.5 94 19.8 Q79 21.5 64 18.2Z" fill="rgba(235,235,240,.42)"/></g>
+              <g class="prop r" style="transform-origin:19px 84px"><path d="M4 83.2 Q19 81.5 34 84.8 Q19 86.5 4 83.2Z" fill="rgba(235,235,240,.42)"/></g>
+              <g class="prop" style="transform-origin:81px 84px"><path d="M66 83.2 Q81 81.5 96 84.8 Q81 86.5 66 83.2Z" fill="rgba(235,235,240,.42)"/></g>
+              <circle cx="21" cy="19" r="4.2" fill="url(#dmot)"/><circle cx="79" cy="19" r="4.2" fill="url(#dmot)"/><circle cx="19" cy="84" r="4.2" fill="url(#dmot)"/><circle cx="81" cy="84" r="4.2" fill="url(#dmot)"/>
+              <rect x="36" y="22" width="28" height="50" rx="9" fill="url(#dbody)" stroke="rgba(255,255,255,.18)" stroke-width=".6"/>
+              <rect x="40" y="28" width="20" height="20" rx="5" fill="#2c2c30" stroke="rgba(255,255,255,.08)" stroke-width=".5"/>
+              <path d="M42 53h16M42 56h16M42 59h16" stroke="rgba(0,0,0,.45)" stroke-width="1"/>
+              <circle cx="50" cy="38" r="2.4" fill="#151517"/><circle cx="50" cy="38" r="1" fill="#3a6ea8"/>
+              <rect x="40" y="71" width="20" height="10" rx="3" fill="#18181a" stroke="rgba(255,255,255,.12)" stroke-width=".5"/>
+              <circle cx="44.5" cy="76" r="2.4" fill="url(#dlens)"/><circle cx="50" cy="76" r="2.4" fill="url(#dlens)"/><circle cx="55.5" cy="76" r="1.8" fill="#4a1414"/><circle cx="55.5" cy="76" r=".8" fill="#ff4d3d"/>
+              <circle cx="21" cy="86" r="1.3" fill="#ff3b30"/><circle cx="79" cy="86" r="1.3" fill="#ff3b30"/>
+              <circle cx="21" cy="17" r="1.3" fill="#34c759"/><circle cx="79" cy="17" r="1.3" fill="#34c759"/>
+            </svg>
+            </div>
+          </div>
           <figcaption>Thermal roof survey</figcaption>
         </figure>
         <figure class="reveal">Orthomosaic map</figure>
@@ -371,7 +402,7 @@
       var f = e.target; scanIO.unobserve(f);
       setTimeout(function(){
         f.classList.add('go');
-        f.querySelector('img').addEventListener('animationend', function(){ f.classList.add('done'); }, {once:true});
+        f.querySelector('.bed img').addEventListener('animationend', function(){ f.classList.add('done'); }, {once:true});
       }, 350);
     });
   }, {threshold:.55});

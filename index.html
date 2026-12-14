@@ -436,10 +436,16 @@
         });
       }).then(function(){ svg.style.opacity = 0; });
     }
-    var first = box(tiles[0]); place(first.x - 8 + LEAD - GX, first.y-DH-12);   // parked top-left, exactly where the pass begins
+    var first = box(tiles[0]), sx = first.x - 8 + LEAD - GX, sy = first.y-DH-12;   // where the pass begins
+    place(sx, sy); drone.style.visibility = 'hidden';
     var io = new IntersectionObserver(function(en){
       if(!en[0].isIntersecting) return; io.disconnect();
-      sweepPass(2000)
+      // Enter from off-screen top-left and swoop straight into the pass without stopping.
+      var r0 = wrap.getBoundingClientRect();
+      place(-r0.left - 140, -r0.top - 120); drone.style.visibility = 'visible'; tilt.style.transform = 'rotate(10deg)';
+      var ex = pos.x, ey = pos.y;
+      tween(600,function(t){ var e = 1-Math.pow(1-t,1.6); place(ex+(sx-ex)*e, ey+(sy-ey)*e); })
+      .then(function(){ return sweepPass(2000); })
       .then(function(){ var r=wrap.getBoundingClientRect(); tilt.style.transform='rotate(12deg)';
         var x0=pos.x, y0=pos.y, xt=window.innerWidth-r.left+150, yt=y0-260;
         return tween(650,function(t){ var e=t*t; place(x0+(xt-x0)*(t*.6+e*.4), y0+(yt-y0)*e); }).then(function(){ drone.style.display='none'; }); });

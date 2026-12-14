@@ -151,38 +151,23 @@
   footer a:hover{color:var(--text)}
 
 
-  /* drone lidar scan reveal */
-  .scan{position:relative;overflow:visible!important;background:none!important;padding:0!important;border-radius:20px}
-  .scan .bed{position:absolute;inset:0;border-radius:20px;overflow:hidden;background:linear-gradient(145deg,#1d1d1f,#2a2a2c)}
-  .scan .bed::before{content:"";position:absolute;inset:0;background:url(images/topo.svg) center/cover;opacity:.12}
-  .scan .bed img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;clip-path:inset(0 0 100% 0)}
-  .scan .track{position:absolute;left:0;right:0;top:-70px;height:0;z-index:5;pointer-events:none;opacity:0}
-  .scan .beam{position:absolute;left:0;right:0;top:-1px;height:2px;opacity:0;
-    background:repeating-linear-gradient(90deg,rgba(255,214,150,1) 0 3px,rgba(255,214,150,.25) 3px 6px);
-    box-shadow:0 0 10px 1px rgba(216,174,112,.7),0 -6px 18px -4px rgba(216,174,112,.5)}
-  .scan .fan{position:absolute;left:0;top:0;width:100%;height:34px;overflow:visible;opacity:0}
-  .scan .fan line{stroke:rgba(255,206,140,.55);stroke-width:.8;vector-effect:non-scaling-stroke;animation:flicker .18s steps(2) infinite}
-  .scan .fan line:nth-child(odd){animation-delay:.09s}
-  @keyframes flicker{50%{stroke:rgba(255,206,140,.18)}}
-  .scan .drone{position:absolute;left:50%;top:34px;width:46px;transform:translate(-50%,-50%)}
-  .scan .drone svg{width:100%;display:block;animation:bob 1s ease-in-out infinite}
-  .scan .shadow{position:absolute;left:calc(50% + 16px);top:58px;width:40px;height:40px;transform:translate(-50%,-50%);border-radius:50%;
-    background:radial-gradient(closest-side,rgba(0,0,0,.45),rgba(0,0,0,0));filter:blur(3px)}
-  .scan .prop{animation:spin .09s linear infinite}
-  .scan .prop.r{animation-direction:reverse}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  @keyframes bob{50%{transform:translate(.6px,-1.5px) rotate(-1.5deg)}}
-  .scan.go .bed img{animation:reveal 1.9s linear forwards}
-  .scan.go .track{animation:fly 1.9s linear forwards}
-  .scan.go .beam,.scan.go .fan{animation:beamon 1.9s linear forwards}
-  @keyframes fly{0%{top:-70px;opacity:0}6%{opacity:1}18%{top:0}100%{top:100%;opacity:1}}
-  @keyframes reveal{0%,18%{clip-path:inset(0 0 100% 0)}100%{clip-path:inset(0 0 0 0)}}
-  @keyframes beamon{0%,16%{opacity:0}19%,97%{opacity:1}100%{opacity:0}}
-  .scan.done .track{animation:leave .6s ease-in forwards}
-  @keyframes leave{from{top:100%;opacity:1}to{top:calc(100% + 90px);opacity:0}}
-  .scan figcaption{position:absolute;left:14px;bottom:12px;z-index:3;font-size:.78rem;color:#fff;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:5px 11px;border-radius:980px;opacity:0;transition:opacity .6s}
-  .scan.done figcaption{opacity:1}
-  @media (prefers-reduced-motion:reduce){.scan .bed img{clip-path:none}.scan .track{display:none}.scan figcaption{opacity:1}}
+  /* drone survey: one drone scans every tile in sequence with a red lidar line */
+  .gal-wrap{position:relative}
+  .gallery figure.tile{position:relative;padding:0;overflow:hidden;display:block}
+  .tile .bed{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px}
+  .tile .bed img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .tile .cover{position:absolute;inset:0;background:linear-gradient(145deg,#1d1d1f,#2a2a2c)}
+  .tile .cover::before{content:"";position:absolute;inset:0;background:url(images/topo.svg) center/cover;opacity:.12}
+  .tile figcaption{position:absolute;left:14px;bottom:12px;font-size:.78rem;color:#fff;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:5px 11px;border-radius:980px;opacity:0;transition:opacity .6s}
+  .tile.done figcaption{opacity:1}
+  .laser{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:4}
+  .fdrone{position:absolute;left:0;top:0;width:78px;z-index:6;pointer-events:none;will-change:transform}
+  .fdrone .tilt{transition:transform .35s ease}
+  .fdrone svg{width:100%;display:block;animation:hover 1.1s ease-in-out infinite;filter:drop-shadow(0 8px 10px rgba(0,0,0,.25))}
+  .fdrone .blade{transform-box:fill-box;transform-origin:center;animation:blur .07s linear infinite}
+  @keyframes blur{50%{transform:scaleX(.35)}}
+  @keyframes hover{50%{transform:translateY(-3px)}}
+  @media (prefers-reduced-motion:reduce){.tile .cover,.fdrone,.laser{display:none}.tile figcaption{opacity:1}}
   @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -265,51 +250,45 @@
         <div class="eyebrow">Recent Work</div>
         <h2>From the field.</h2>
       </div>
-      <div class="gallery">
-        <!-- Replace each figure's text with: <img src="images/photo.jpg" alt="Description"> -->
-        <figure class="reveal scan">
-          <div class="bed"><img src="images/thermal-roof.jpg" alt="Aerial thermal image of a commercial roof edge and rooftop unit"></div>
-          <div class="track">
-            <div class="beam"></div>
-            <svg class="fan" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="0" x2="50" y2="34"/><line x1="5" y1="0" x2="50" y2="34"/><line x1="10" y1="0" x2="50" y2="34"/><line x1="15" y1="0" x2="50" y2="34"/><line x1="20" y1="0" x2="50" y2="34"/><line x1="25" y1="0" x2="50" y2="34"/><line x1="30" y1="0" x2="50" y2="34"/><line x1="35" y1="0" x2="50" y2="34"/><line x1="40" y1="0" x2="50" y2="34"/><line x1="45" y1="0" x2="50" y2="34"/><line x1="50" y1="0" x2="50" y2="34"/><line x1="55" y1="0" x2="50" y2="34"/><line x1="60" y1="0" x2="50" y2="34"/><line x1="65" y1="0" x2="50" y2="34"/><line x1="70" y1="0" x2="50" y2="34"/><line x1="75" y1="0" x2="50" y2="34"/><line x1="80" y1="0" x2="50" y2="34"/><line x1="85" y1="0" x2="50" y2="34"/><line x1="90" y1="0" x2="50" y2="34"/><line x1="95" y1="0" x2="50" y2="34"/><line x1="100" y1="0" x2="50" y2="34"/></svg>
-            <div class="shadow"></div>
-            <div class="drone">
-            <svg viewBox="0 0 100 100" aria-hidden="true">
-              <defs>
-                <linearGradient id="dbody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b6b70"/><stop offset=".55" stop-color="#3c3c40"/><stop offset="1" stop-color="#232326"/></linearGradient>
-                <linearGradient id="darm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4a4f"/><stop offset="1" stop-color="#1f1f22"/></linearGradient>
-                <radialGradient id="dmot"><stop offset="0" stop-color="#77777c"/><stop offset="1" stop-color="#1c1c1e"/></radialGradient>
-                <radialGradient id="ddisc"><stop offset=".25" stop-color="rgba(255,255,255,0)"/><stop offset=".85" stop-color="rgba(220,220,225,.16)"/><stop offset="1" stop-color="rgba(220,220,225,.05)"/></radialGradient>
-                <radialGradient id="dlens" cx=".35" cy=".35"><stop offset="0" stop-color="#9fc4ea"/><stop offset=".5" stop-color="#1d3550"/><stop offset="1" stop-color="#05080c"/></radialGradient>
-              </defs>
-              <g fill="url(#darm)" stroke="rgba(255,255,255,.12)" stroke-width=".5">
-                <path d="M40 38 L19 21 L23 17 L44 34Z"/><path d="M60 38 L81 21 L77 17 L56 34Z"/>
-                <path d="M40 64 L17 82 L21 86 L44 68Z"/><path d="M60 64 L83 82 L79 86 L56 68Z"/>
-              </g>
-              <g><circle cx="21" cy="19" r="17" fill="url(#ddisc)"/><circle cx="79" cy="19" r="17" fill="url(#ddisc)"/><circle cx="19" cy="84" r="17" fill="url(#ddisc)"/><circle cx="81" cy="84" r="17" fill="url(#ddisc)"/></g>
-              <g class="prop" style="transform-origin:21px 19px"><path d="M6 18.2 Q21 16.5 36 19.8 Q21 21.5 6 18.2Z" fill="rgba(235,235,240,.42)"/></g>
-              <g class="prop r" style="transform-origin:79px 19px"><path d="M64 18.2 Q79 16.5 94 19.8 Q79 21.5 64 18.2Z" fill="rgba(235,235,240,.42)"/></g>
-              <g class="prop r" style="transform-origin:19px 84px"><path d="M4 83.2 Q19 81.5 34 84.8 Q19 86.5 4 83.2Z" fill="rgba(235,235,240,.42)"/></g>
-              <g class="prop" style="transform-origin:81px 84px"><path d="M66 83.2 Q81 81.5 96 84.8 Q81 86.5 66 83.2Z" fill="rgba(235,235,240,.42)"/></g>
-              <circle cx="21" cy="19" r="4.2" fill="url(#dmot)"/><circle cx="79" cy="19" r="4.2" fill="url(#dmot)"/><circle cx="19" cy="84" r="4.2" fill="url(#dmot)"/><circle cx="81" cy="84" r="4.2" fill="url(#dmot)"/>
-              <rect x="36" y="22" width="28" height="50" rx="9" fill="url(#dbody)" stroke="rgba(255,255,255,.18)" stroke-width=".6"/>
-              <rect x="40" y="28" width="20" height="20" rx="5" fill="#2c2c30" stroke="rgba(255,255,255,.08)" stroke-width=".5"/>
-              <path d="M42 53h16M42 56h16M42 59h16" stroke="rgba(0,0,0,.45)" stroke-width="1"/>
-              <circle cx="50" cy="38" r="2.4" fill="#151517"/><circle cx="50" cy="38" r="1" fill="#3a6ea8"/>
-              <rect x="40" y="71" width="20" height="10" rx="3" fill="#18181a" stroke="rgba(255,255,255,.12)" stroke-width=".5"/>
-              <circle cx="44.5" cy="76" r="2.4" fill="url(#dlens)"/><circle cx="50" cy="76" r="2.4" fill="url(#dlens)"/><circle cx="55.5" cy="76" r="1.8" fill="#4a1414"/><circle cx="55.5" cy="76" r=".8" fill="#ff4d3d"/>
-              <circle cx="21" cy="86" r="1.3" fill="#ff3b30"/><circle cx="79" cy="86" r="1.3" fill="#ff3b30"/>
-              <circle cx="21" cy="17" r="1.3" fill="#34c759"/><circle cx="79" cy="17" r="1.3" fill="#34c759"/>
-            </svg>
-            </div>
-          </div>
-          <figcaption>Thermal roof survey</figcaption>
-        </figure>
-        <figure class="reveal">Orthomosaic map</figure>
-        <figure class="reveal">3D model</figure>
-        <figure class="reveal">Damage inspection</figure>
-        <figure class="reveal">Real estate aerial</figure>
-        <figure class="reveal">Equipment thermal</figure>
+      <div class="gal-wrap">
+        <div class="gallery">
+          <figure class="tile"><div class="bed"><img src="images/thermal-roof.jpg" alt="Aerial thermal image of a commercial roof edge and rooftop unit"></div><div class="cover"></div><figcaption>Thermal roof survey</figcaption></figure>
+          <figure class="tile"><div class="bed">Orthomosaic map</div><div class="cover"></div></figure>
+          <figure class="tile"><div class="bed">3D model</div><div class="cover"></div></figure>
+          <figure class="tile"><div class="bed">Damage inspection</div><div class="cover"></div></figure>
+          <figure class="tile"><div class="bed">Real estate aerial</div><div class="cover"></div></figure>
+          <figure class="tile"><div class="bed">Equipment thermal</div><div class="cover"></div></figure>
+        </div>
+        <svg class="laser" aria-hidden="true"><polygon class="cone" fill="rgba(255,40,30,.10)"/><g class="rays"></g><line class="sweep" stroke="#ff2d20" stroke-width="2"/></svg>
+        <div class="fdrone"><div class="tilt"><svg viewBox="0 0 160 70" aria-hidden="true">
+            <defs>
+              <linearGradient id="fb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#77777d"/><stop offset=".5" stop-color="#46464b"/><stop offset="1" stop-color="#26262a"/></linearGradient>
+              <linearGradient id="fa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a60"/><stop offset="1" stop-color="#2a2a2e"/></linearGradient>
+              <radialGradient id="fl" cx=".35" cy=".35"><stop offset="0" stop-color="#a9cdf2"/><stop offset=".45" stop-color="#1e3a58"/><stop offset="1" stop-color="#04070b"/></radialGradient>
+            </defs>
+            <!-- rear motors (behind) -->
+            <rect x="35" y="15" width="8" height="9" rx="2" fill="#2a2a2e"/><rect x="117" y="15" width="8" height="9" rx="2" fill="#2a2a2e"/>
+            <ellipse class="blade" cx="39" cy="13" rx="22" ry="1.6" fill="rgba(200,200,206,.55)"/><ellipse class="blade" cx="121" cy="13" rx="22" ry="1.6" fill="rgba(200,200,206,.55)"/>
+            <!-- arms -->
+            <path d="M60 30 L20 22 L20 27 L60 36Z" fill="url(#fa)"/><path d="M100 30 L140 22 L140 27 L100 36Z" fill="url(#fa)"/>
+            <!-- front motors -->
+            <rect x="14" y="17" width="12" height="12" rx="3" fill="url(#fa)" stroke="rgba(255,255,255,.15)" stroke-width=".6"/>
+            <rect x="134" y="17" width="12" height="12" rx="3" fill="url(#fa)" stroke="rgba(255,255,255,.15)" stroke-width=".6"/>
+            <rect x="18.5" y="13" width="3" height="4" fill="#1d1d20"/><rect x="138.5" y="13" width="3" height="4" fill="#1d1d20"/>
+            <ellipse cx="20" cy="12" rx="25" ry="3.2" fill="rgba(220,220,226,.12)"/><ellipse cx="140" cy="12" rx="25" ry="3.2" fill="rgba(220,220,226,.12)"/>
+            <ellipse class="blade" cx="20" cy="12" rx="25" ry="1.8" fill="rgba(225,225,230,.7)"/><ellipse class="blade" cx="140" cy="12" rx="25" ry="1.8" fill="rgba(225,225,230,.7)"/>
+            <circle cx="20" cy="30.5" r="1.6" fill="#ff3b30"/><circle cx="140" cy="30.5" r="1.6" fill="#ff3b30"/>
+            <!-- body -->
+            <path d="M56 22 Q58 16 66 16 H94 Q102 16 104 22 L106 40 Q106 46 99 46 H61 Q54 46 54 40Z" fill="url(#fb)" stroke="rgba(255,255,255,.2)" stroke-width=".7"/>
+            <rect x="64" y="20" width="32" height="7" rx="3" fill="#1c1c1f"/>
+            <circle cx="72" cy="23.5" r="2.3" fill="url(#fl)"/><circle cx="88" cy="23.5" r="2.3" fill="url(#fl)"/>
+            <path d="M60 36 H100" stroke="rgba(0,0,0,.35)" stroke-width="1"/>
+            <!-- gimbal -->
+            <rect x="74" y="46" width="12" height="4" fill="#1f1f22"/>
+            <rect x="66" y="49" width="28" height="15" rx="4" fill="#1a1a1d" stroke="rgba(255,255,255,.18)" stroke-width=".6"/>
+            <circle cx="72.5" cy="56.5" r="3.6" fill="url(#fl)"/><circle cx="81" cy="56.5" r="3.6" fill="url(#fl)"/>
+            <circle cx="88.6" cy="56.5" r="2.4" fill="#3a0d0a"/><circle cx="88.6" cy="56.5" r="1.1" fill="#ff3b30"/>
+          </svg></div></div>
       </div>
     </div>
   </section>
@@ -395,18 +374,47 @@
   window.addEventListener('scroll', function(){ if(!ticking){ ticking = true; requestAnimationFrame(shimmer); } }, {passive:true});
   window.addEventListener('resize', shimmer);
   shimmer();
-  // Drone scan: when a photo scrolls into view, the drone flies across and reveals it.
-  var scanIO = new IntersectionObserver(function(entries){
-    entries.forEach(function(e){
-      if(!e.isIntersecting) return;
-      var f = e.target; scanIO.unobserve(f);
-      setTimeout(function(){
-        f.classList.add('go');
-        f.querySelector('.bed img').addEventListener('animationend', function(){ f.classList.add('done'); }, {once:true});
-      }, 350);
-    });
-  }, {threshold:.55});
-  document.querySelectorAll('.scan').forEach(function(f){ scanIO.observe(f); });
+  // Drone survey: hovers top-left, scans each tile in turn with a red lidar line, then flies off.
+  (function(){
+    var wrap = document.querySelector('.gal-wrap'); if(!wrap) return;
+    var tiles = Array.prototype.slice.call(wrap.querySelectorAll('.tile'));
+    var drone = wrap.querySelector('.fdrone'), tilt = drone.querySelector('.tilt');
+    var cone = wrap.querySelector('.cone'), sweep = wrap.querySelector('.sweep'), rays = wrap.querySelector('.rays');
+    var NS = 'http://www.w3.org/2000/svg', N = 9, rayEls = [];
+    for(var k=0;k<N;k++){ var l=document.createElementNS(NS,'line'); l.setAttribute('stroke','rgba(255,60,45,.55)'); l.setAttribute('stroke-width','.8'); rays.appendChild(l); rayEls.push(l); }
+    sweep.style.filter = 'drop-shadow(0 0 5px rgba(255,40,30,.9))';
+    var DW = 78, DH = DW*70/160, GX = DW*80/160, GY = DH*60/70;   // gimbal point inside the drone
+    var pos = {x:0, y:0};
+    function place(x,y){ pos.x=x; pos.y=y; drone.style.transform='translate('+x+'px,'+y+'px)'; }
+    function ease(t){ return t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2; }
+    function tween(dur, fn){ return new Promise(function(res){ var t0=performance.now(); (function f(now){ var t=Math.min(1,(now-t0)/dur); fn(t); t<1?requestAnimationFrame(f):res(); })(t0); }); }
+    function fly(x,y,dur){ var x0=pos.x,y0=pos.y; tilt.style.transform='rotate('+(x>x0?8:x<x0?-8:0)+'deg)';
+      return tween(dur,function(t){ var e=ease(t); place(x0+(x-x0)*e, y0+(y-y0)*e); }).then(function(){ tilt.style.transform=''; }); }
+    function laser(on){ [cone,sweep,rays].forEach(function(e){ e.style.opacity = on?1:0; }); }
+    function box(el){ return {x:el.offsetLeft, y:el.offsetTop, w:el.offsetWidth, h:el.offsetHeight}; }
+    function scan(tile, dur){
+      var b=box(tile), cover=tile.querySelector('.cover'); laser(true);
+      return tween(dur,function(t){
+        var y=b.y+b.h*t, gx=pos.x+GX, gy=pos.y+GY;
+        cone.setAttribute('points', gx+','+gy+' '+b.x+','+y+' '+(b.x+b.w)+','+y);
+        sweep.setAttribute('x1',b.x); sweep.setAttribute('x2',b.x+b.w); sweep.setAttribute('y1',y); sweep.setAttribute('y2',y);
+        rayEls.forEach(function(l,k){ var rx=b.x+b.w*k/(N-1); l.setAttribute('x1',gx); l.setAttribute('y1',gy); l.setAttribute('x2',rx); l.setAttribute('y2',y); l.style.opacity = Math.random()>.3?1:.3; });
+        cover.style.clipPath='inset('+(t*100)+'% 0 0 0)';
+      }).then(function(){ laser(false); cover.style.display='none'; tile.classList.add('done'); });
+    }
+    function above(tile){ var b=box(tile); return {x:b.x+b.w/2-DW/2, y:b.y-DH-14}; }
+    laser(false);
+    var start = above(tiles[0]); place(tiles[0].offsetLeft, start.y-30);   // parked top-left, above the photos
+    var io = new IntersectionObserver(function(en){
+      if(!en[0].isIntersecting) return; io.disconnect();
+      var chain = new Promise(function(r){ setTimeout(r,400); });
+      tiles.forEach(function(t){ chain = chain.then(function(){ var p=above(t); return fly(p.x,p.y,380); }).then(function(){ return scan(t,650); }); });
+      chain.then(function(){ var r=wrap.getBoundingClientRect(); tilt.style.transform='rotate(12deg)';
+        var x0=pos.x, y0=pos.y, xt=window.innerWidth-r.left+150, yt=-(r.top+220);
+        return tween(1100,function(t){ var e=t*t; place(x0+(xt-x0)*e, y0+(yt-y0)*e); }).then(function(){ drone.style.display='none'; }); });
+    }, {threshold:.35});
+    io.observe(wrap);
+  })();
   document.getElementById('quote').addEventListener('submit', function(e){
     e.preventDefault();
     var f = e.target;

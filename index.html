@@ -439,7 +439,7 @@
     var first = box(tiles[0]); place(first.x - 8 + LEAD - GX, first.y-DH-12);   // parked top-left, exactly where the pass begins
     var io = new IntersectionObserver(function(en){
       if(!en[0].isIntersecting) return; io.disconnect();
-      sweepPass(1600)
+      sweepPass(2000)
       .then(function(){ var r=wrap.getBoundingClientRect(); tilt.style.transform='rotate(12deg)';
         var x0=pos.x, y0=pos.y, xt=window.innerWidth-r.left+150, yt=y0-260;
         return tween(650,function(t){ var e=t*t; place(x0+(xt-x0)*(t*.6+e*.4), y0+(yt-y0)*e); }).then(function(){ drone.style.display='none'; }); });

@@ -394,14 +394,14 @@
     var drone = wrap.querySelector('.fdrone'), tilt = drone.querySelector('.tilt'), svg = wrap.querySelector('.laser');
     var NS = 'http://www.w3.org/2000/svg', R = 5;
     function el(n, a){ var e=document.createElementNS(NS,n); for(var k in a) e.setAttribute(k,a[k]); svg.appendChild(e); return e; }
+    var R = 5;
     var beams = tiles.map(function(){
-      return {
-        line: el('line',{stroke:'rgba(255,215,210,.9)','stroke-width':'1.6','stroke-linecap':'round'}),
-        ray:  el('line',{stroke:'rgba(255,70,60,.6)','stroke-width':'.9'}),
-        dot:  el('circle',{r:'2.6',fill:'#ff3b30'})
-      };
+      var B = { cone: el('polygon',{fill:'rgba(255,80,70,.08)'}), rays: [] };
+      for(var k=0;k<R;k++) B.rays.push(el('line',{stroke:'rgba(255,90,80,.3)','stroke-width':'.8'}));
+      B.line = el('line',{stroke:'rgba(255,110,100,.85)','stroke-width':'1.6','stroke-linecap':'round'});
+      B.line.style.filter='drop-shadow(0 0 4px rgba(255,50,40,.7))';
+      return B;
     });
-    beams.forEach(function(B){ B.line.style.filter='drop-shadow(0 0 3px rgba(255,50,40,.9))'; B.dot.style.filter='drop-shadow(0 0 5px rgba(255,40,30,1))'; });
     svg.style.opacity = 0; svg.style.transition = 'opacity .2s';
     var DW = 96, DH = DW*60/160, GX = DW*80/160, GY = DH*49/60;
     var pos = {x:0, y:0};
@@ -411,20 +411,18 @@
     function fly(x,y,dur){ var x0=pos.x,y0=pos.y; tilt.style.transform='rotate('+(x>x0?8:x<x0?-8:0)+'deg)';
       return tween(dur,function(t){ var e=ease(t); place(x0+(x-x0)*e, y0+(y-y0)*e); }).then(function(){ tilt.style.transform=''; }); }
     function box(e){ return {x:e.offsetLeft, y:e.offsetTop, w:e.offsetWidth, h:e.offsetHeight}; }
-    // One thin laser per photo: a bright line races left-right across the photo, stepping down, revealing as it goes.
-    var PASSES = 8;
+    // Trial: a translucent red lidar block fans from the drone to a vertical line that sweeps each photo left to right.
     function scanAll(dur){
       var boxes = tiles.map(box), covers = tiles.map(function(t){ return t.querySelector('.cover'); });
       svg.style.opacity = 1;
       return tween(dur,function(t){
-        var gx=pos.x+GX, gy=pos.y+GY, u=t*PASSES, f=u-Math.floor(u), dir=Math.floor(u)%2;
+        var gx=pos.x+GX, gy=pos.y+GY;
         boxes.forEach(function(b,i){
-          var y=b.y+b.h*t, x=b.x+b.w*(dir? 1-f : f), B=beams[i];
-          var x0 = dir ? x : b.x, x1 = dir ? b.x+b.w : x;          // the line trails the dot back to the edge it started from
-          B.line.setAttribute('x1',x0); B.line.setAttribute('x2',x1); B.line.setAttribute('y1',y); B.line.setAttribute('y2',y);
-          B.ray.setAttribute('x1',gx); B.ray.setAttribute('y1',gy); B.ray.setAttribute('x2',x); B.ray.setAttribute('y2',y);
-          B.dot.setAttribute('cx',x); B.dot.setAttribute('cy',y);
-          covers[i].style.clipPath='inset('+(t*100)+'% 0 0 0)';
+          var x=b.x+b.w*t, B=beams[i];
+          B.cone.setAttribute('points', gx+','+gy+' '+x+','+b.y+' '+x+','+(b.y+b.h));
+          B.line.setAttribute('x1',x); B.line.setAttribute('x2',x); B.line.setAttribute('y1',b.y); B.line.setAttribute('y2',b.y+b.h);
+          B.rays.forEach(function(l,k){ var ry=b.y+b.h*k/(R-1); l.setAttribute('x1',gx); l.setAttribute('y1',gy); l.setAttribute('x2',x); l.setAttribute('y2',ry); l.style.opacity = Math.random()>.35?1:.35; });
+          covers[i].style.clipPath='inset(0 0 0 '+(t*100)+'%)';
         });
       }).then(function(){ svg.style.opacity = 0; covers.forEach(function(c){ c.style.display='none'; }); tiles.forEach(function(t){ t.classList.add('done'); }); });
     }
@@ -434,7 +432,7 @@
       new Promise(function(r){ setTimeout(r,400); })
       .then(function(){ return fly(wrap.offsetWidth/2-DW/2, first.y-DH-12, 650); })
       .then(function(){ return new Promise(function(r){ setTimeout(r,150); }); })
-      .then(function(){ return scanAll(1300); })
+      .then(function(){ return scanAll(1500); })
       .then(function(){ var r=wrap.getBoundingClientRect(); tilt.style.transform='rotate(12deg)';
         var x0=pos.x, y0=pos.y, xt=window.innerWidth-r.left+150, yt=-(r.top+220);
         return tween(1100,function(t){ var e=t*t; place(x0+(xt-x0)*e, y0+(yt-y0)*e); }).then(function(){ drone.style.display='none'; }); });

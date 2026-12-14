@@ -436,17 +436,14 @@
         });
       }).then(function(){ svg.style.opacity = 0; });
     }
-    var first = box(tiles[0]); place(first.x, first.y-DH-14);   // parked top-left, above the photos
+    var first = box(tiles[0]); place(first.x - 8 + LEAD - GX, first.y-DH-12);   // parked top-left, exactly where the pass begins
     var io = new IntersectionObserver(function(en){
       if(!en[0].isIntersecting) return; io.disconnect();
-      var boxes0 = tiles.map(box), startX = Math.min.apply(null, boxes0.map(function(b){ return b.x; })) - 8;
-      new Promise(function(r){ setTimeout(r,400); })
-      .then(function(){ return fly(startX + LEAD - GX, first.y-DH-12, 500); })
-      .then(function(){ return sweepPass(3000); })
+      sweepPass(1600)
       .then(function(){ var r=wrap.getBoundingClientRect(); tilt.style.transform='rotate(12deg)';
         var x0=pos.x, y0=pos.y, xt=window.innerWidth-r.left+150, yt=y0-260;
-        return tween(1000,function(t){ var e=t*t; place(x0+(xt-x0)*(t*.6+e*.4), y0+(yt-y0)*e); }).then(function(){ drone.style.display='none'; }); });
-    }, {threshold:.45});
+        return tween(650,function(t){ var e=t*t; place(x0+(xt-x0)*(t*.6+e*.4), y0+(yt-y0)*e); }).then(function(){ drone.style.display='none'; }); });
+    }, {threshold:.25});
     io.observe(wrap);
   })();
   document.getElementById('quote').addEventListener('submit', function(e){

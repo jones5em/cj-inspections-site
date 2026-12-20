@@ -575,50 +575,48 @@
       var r = document.createRange(); r.selectNodeContents(el);
       var tb = r.getBoundingClientRect(), eb = el.getBoundingClientRect();
       var L = tb.left-eb.left, R = tb.right-eb.left, top = tb.top-eb.top;
-      var pL = pin(el, L+4, top), pR = pin(el, R-4, top);
+      var lh = tb.height;
+      var pT = pin(el, L, top), pB = pin(el, L, top+lh);         // the scan edge (top + bottom), tracked through the 3D tilt
       var depth = [1.12,.92,.86,.96][i] || .9;
       var d = Drone(i, i===0 ? 175 : 140, depth);
       var e0 = entries[(i*2+Math.floor(rnd(0,2)))%entries.length];
       d.draw(e0[0]*vw, e0[1]*vh);
       function mk(tag,cls){ var e=document.createElementNS(NS,tag); e.setAttribute('class',cls); tethersSvg.appendChild(e); return e; }
-      var lzF = mk('polygon','lz-fill'), lzA = mk('line','lz-edge'), lzB = mk('line','lz-edge'), dA = mk('circle','lz-dot'), dB = mk('circle','lz-dot');
-      dA.setAttribute('r',2.4); dB.setAttribute('r',2.4);
-      var lz = [lzF,lzA,lzB,dA,dB]; lz.forEach(function(e){ e.style.opacity=0; });
-      var hang = (i===0 ? 70 : 52)*k;                         // drone height above the line's top edge
-      var frac = [.5,.74,.26,.7][i] || .5;                    // drones grab lines off-centre so they don't stack in a column
-      function anchor(){ var a=at(pL), b=at(pR); return { x:lerp(a.x,b.x,frac), y:Math.min(a.y,b.y) - hang, a:a, b:b }; }
-      function tethers(slack, op){                     // red lidar beams from the gimbal to the line's top corners
-        var A=anchor(), B=d.belly(), fl = .75 + Math.random()*.25;
-        lzF.setAttribute('points', B.x+','+B.y+' '+A.a.x+','+A.a.y+' '+A.b.x+','+A.b.y);
-        lzA.setAttribute('x1',B.x); lzA.setAttribute('y1',B.y); lzA.setAttribute('x2',A.a.x); lzA.setAttribute('y2',A.a.y);
-        lzB.setAttribute('x1',B.x); lzB.setAttribute('y1',B.y); lzB.setAttribute('x2',A.b.x); lzB.setAttribute('y2',A.b.y);
-        dA.setAttribute('cx',A.a.x); dA.setAttribute('cy',A.a.y); dB.setAttribute('cx',A.b.x); dB.setAttribute('cy',A.b.y);
+      var lzF = mk('polygon','lz-fill'), lzA = mk('line','lz-edge'), lzB = mk('line','lz-edge'), lzS = mk('line','lz-edge');
+      var lz = [lzF,lzA,lzB,lzS]; lz.forEach(function(e){ e.style.opacity=0; });
+      var hang = (i===0 ? 64 : 48)*k;
+      function edge(bx){ pT.style.left = bx+'px'; pB.style.left = bx+'px'; var a=at(pT), b=at(pB); return { a:a, b:b, x:(a.x+b.x)/2, y:Math.min(a.y,b.y) - hang }; }
+      function beams(E, op){                            // light sheet from the gimbal down to the scan edge
+        var B=d.belly(), fl=.75+Math.random()*.25;
+        lzF.setAttribute('points', B.x+','+B.y+' '+E.a.x+','+E.a.y+' '+E.b.x+','+E.b.y);
+        lzA.setAttribute('x1',B.x); lzA.setAttribute('y1',B.y); lzA.setAttribute('x2',E.a.x); lzA.setAttribute('y2',E.a.y);
+        lzB.setAttribute('x1',B.x); lzB.setAttribute('y1',B.y); lzB.setAttribute('x2',E.b.x); lzB.setAttribute('y2',E.b.y);
+        lzS.setAttribute('x1',E.a.x); lzS.setAttribute('y1',E.a.y); lzS.setAttribute('x2',E.b.x); lzS.setAttribute('y2',E.b.y);
         lz.forEach(function(e){ e.style.opacity = op*fl; });
       }
-      setLine(el, FLAT, 7, 0);
+      var elR = eb.width;
+      function reveal(bx){ el.style.clipPath = 'inset(-40% '+Math.max(0, elR-bx)+'px -40% 0)'; }
+      setLine(el, FLAT, 7, 0); reveal(L);
       return wait(delay).then(function(){
-        // fast, loose approach
-        return flyTo(d, anchor, rnd(950,1250), .45);
+        // fast, loose approach to the start of the line
+        return flyTo(d, function(){ return edge(L); }, rnd(950,1250), .45);
       }).then(function(){
-        // hook up: tethers snap taut, line comes into focus
-        return tween(260,function(t){ var A=anchor(), j=d.jitter(performance.now()/1000,2); d.draw(A.x+j.x, A.y+j.y); tethers(lerp(26,4,t), t); setLine(el, FLAT, lerp(7,4,t), t*.85); });
-      }).then(function(){
-        // pull up with a little overshoot; drone climbs as the line rises
-        var dur = rnd(1050,1300);
+        // scan: the drone sweeps the line; text appears behind the beam while the line tilts up into focus
+        var dur = rnd(1300,1600), t0=performance.now();
         return tween(dur,function(t){
-          var e = spring(t), deg = FLAT*(1-e), A = anchor(), j = d.jitter(performance.now()/1000, 2.5);
-          setLine(el, deg, 4*(1-easeOut(t)), clamp(.85+t,0,1));
-          d.draw(A.x+j.x, A.y - 10*Math.sin(t*Math.PI) + j.y);
-          tethers(2, 1);
+          var e = easeInOut(t), bx = lerp(L, R, e), E = edge(bx), j = d.jitter((performance.now()-t0)/1000, 2.2);
+          reveal(bx);
+          setLine(el, FLAT*(1-easeOut(t)), 6*(1-easeOut(t)), clamp(t*4,0,1));
+          d.draw(E.x + j.x, E.y + j.y);
+          beams(E, clamp(t*8,0,1)*clamp((1-t)*12,0,1));
         });
       }).then(function(){
-        setLine(el, 0, 0, 1); el.style.transform=''; el.style.filter=''; el.style.opacity='';
-        // release: tethers go slack and fade, drone pops up and scatters
+        setLine(el, 0, 0, 1); el.style.transform=''; el.style.filter=''; el.style.opacity=''; el.style.clipPath='';
+        lz.forEach(function(e){ e.style.opacity=0; });
         var x0=d.x, y0=d.y, ex = (i%2 ? 1.25 : -.25)*vw + rnd(-80,80), ey = rnd(-.35,.15)*vh;
-        var c1 = {x:x0 + rnd(-140,140), y:y0 - rnd(60,160)}, c2 = {x:lerp(x0,ex,.6)+rnd(-200,200), y:lerp(y0,ey,.5)+rnd(-120,120)};
-        tween(260,function(t){ tethers(0, 1-t); });
-        return tween(rnd(850,1100),function(t){ var e=easeIn(t)*.75+t*.25; d.draw(bez(x0,c1.x,c2.x,ex,e), bez(y0,c1.y,c2.y,ey,e)); });
-      }).then(function(){ d.remove(); lz.forEach(function(e){ e.remove(); }); pL.remove(); pR.remove(); });
+        var c1 = {x:x0 + (d.x-(d.px||d.x))*20 + rnd(40,160)*(ex>x0?1:-1), y:y0 - rnd(40,140)}, c2 = {x:lerp(x0,ex,.6)+rnd(-200,200), y:lerp(y0,ey,.5)+rnd(-120,120)};
+        return tween(rnd(850,1100),function(t){ var e=easeIn(t)*.7+t*.3; d.draw(bez(x0,c1.x,c2.x,ex,e), bez(y0,c1.y,c2.y,ey,e)); });
+      }).then(function(){ d.remove(); lz.forEach(function(e){ e.remove(); }); pT.remove(); pB.remove(); });
     }
 
     // ---------- logo mark: lowered on four tethers, then the drone flies out past the viewer ----------
@@ -637,30 +635,24 @@
       }
       var t0 = performance.now();
       return tween(1350,function(t){
-        var e = easeOut(t), dy = lerp(startY,0,e), sway = Math.sin(t*Math.PI*2.4)*18*(1-e);
+        var e = 1-Math.pow(1-t,2), dy = lerp(startY,0,e), sway = Math.sin(t*Math.PI*2.4)*18*(1-e);
         var j = d.jitter((performance.now()-t0)/1000, 2);
         d.draw(finR.x + fw/2 + sway*.7 + j.x, finR.y + dy - gap - d.H*.32 + j.y);
         rig(dy, sway, sway*.15);
-      }).then(function(){ markEl.style.transform=''; return wait(160); })
-      .then(function(){
-        // let go: the tethers detach from the drone and fall onto the logo
-        var B0 = d.belly(), pts = [6,fw*.33,fw*.67,fw-6];
-        return tween(420,function(t){ var e=easeIn(t);
-          ts.forEach(function(p,n){ var ex = finR.x+pts[n], ey = finR.y, sx = lerp(B0.x+(n-1.5)*5, ex+(n-1.5)*9, e), sy = lerp(B0.y, ey+18, e);
-            sag(p, sx, sy, ex, ey, lerp(1.5, 10, e)); p.style.opacity = 1-clamp((t-.45)/.55,0,1); });
-          d.draw(B0.x, B0.y - d.H*.32 - 16*easeOut(t));
-        });
       }).then(function(){
-        ts.forEach(function(p){ p.remove(); });
-        // glide out to the middle of the screen and hold for a beat
-        var x0=d.x, y0=d.y, cx=vw*.5, cy=vh*.5, c1={x:lerp(x0,cx,.2)+rnd(-120,120), y:y0+rnd(40,110)}, c2={x:cx+rnd(-160,160), y:cy-rnd(40,120)};
-        return tween(900,function(t){ var e=easeInOut(t); d.scale = 1 + .5*e; d.draw(bez(x0,c1.x,c2.x,cx,e), bez(y0,c1.y,c2.y,cy,e)); })
-          .then(function(){ var t0=performance.now(); return tween(320,function(){ var j=d.jitter((performance.now()-t0)/1000,2); d.draw(cx+j.x, cy+j.y); }); });
-      }).then(function(){
-        // straight at the viewer: grows, blurs out of focus, gone
-        var x0=d.x, y0=d.y, s0=d.scale;
-        return tween(650,function(t){ var e=easeIn(t); d.scale = s0 + e*12; d.alpha = 1-clamp((t-.5)/.5,0,1);
-          d.draw(x0, lerp(y0, y0+vh*.04, e), {blur: e*10}); });
+        markEl.style.transform='';
+        // one unbroken move: tethers drop away, drone swings out to the centre and keeps coming straight at the viewer
+        var P0 = {x:d.x, y:d.y}, B0 = d.belly(), pts=[6,fw*.33,fw*.67,fw-6];
+        var C = {x:vw*.5, y:vh*.5}, c1 = {x:P0.x + rnd(-40,40), y:P0.y + 70}, c2 = {x:C.x + rnd(-140,140), y:C.y - 90};
+        return tween(1900,function(t){
+          var tf = clamp(t/.28,0,1), fe = easeIn(tf);           // tethers fall
+          ts.forEach(function(p,n){ var ex=finR.x+pts[n], ey=finR.y;
+            sag(p, lerp(B0.x+(n-1.5)*5, ex+(n-1.5)*9, fe), lerp(B0.y, ey+18, fe), ex, ey, lerp(1.5,10,fe)); p.style.opacity = 1-tf; });
+          var v = clamp(t/.72,0,1), pe = v*v*(3-2*v);            // smooth path to centre
+          var zoom = easeIn(clamp((t-.5)/.5,0,1));               // then grows toward the viewer without stopping
+          d.scale = 1 + .45*pe + 12*zoom; d.alpha = 1 - clamp((t-.78)/.22,0,1);
+          d.draw(bez(P0.x,c1.x,c2.x,C.x,pe), bez(P0.y,c1.y,c2.y,C.y,pe) + vh*.05*zoom, {blur: 9*zoom});
+        }).then(function(){ ts.forEach(function(p){ p.remove(); }); });
       }).then(function(){ d.remove(); });
     }
 

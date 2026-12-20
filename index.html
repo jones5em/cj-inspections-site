@@ -89,23 +89,22 @@
   .cta{display:flex;gap:28px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:36px}
 
 
-  /* hero assembly: the text block starts as a flat isometric "plan view", drones scan every line at once
-     while the block orbits up to face forward; a last drone lowers the logo on tethers */
-  .fx-stage{transform-origin:50% 45%;will-change:transform}
-  .hero .fx-line{position:relative;will-change:clip-path,opacity}
+  /* hero assembly: each line lies flat and out of focus; drones fly in on tethers and pull the lines upright,
+     then scatter. A last drone lowers the logo mark and flies out past the viewer. */
+  .fx-stage{transform-origin:50% 60%;will-change:transform}
+  .hero .fx-line{transform-origin:50% 100%;will-change:transform,filter,opacity}
   .hero.assemble .fx-line,.hero.assemble .fx-drop{opacity:0}
-  .hero.assemble .fx-fade{opacity:0;transform:translateY(10px)}
-  .hero .fx-fade{transition:opacity .9s var(--ease),transform .9s var(--ease)}
-  .fx-mark{position:absolute;left:0;top:0;bottom:0;width:1px;pointer-events:none}
+  .hero.assemble .fx-fade{opacity:0;transform:translateY(14px)}
+  .hero .fx-fade{transition:opacity 1.1s var(--ease),transform 1.1s var(--ease)}
+  .fx-pin{position:absolute;width:1px;height:1px;pointer-events:none}
   .hero-fx{position:absolute;inset:0;z-index:60;pointer-events:none}
   .hero-beams{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-  .m4e{position:absolute;left:0;top:0;will-change:transform,opacity;filter:drop-shadow(0 18px 18px rgba(0,0,0,.55))}
-  .m4e .tilt{transition:transform .4s ease;transform-origin:50% 50%}
-  .m4e svg{display:block;width:100%;height:auto;animation:m4ehover 1.3s ease-in-out infinite}
-  .m4e .m-spin{transform-box:view-box;transform-origin:0 0;animation:m4espin .075s linear infinite}
+  .hero-beams path{fill:none;stroke:rgba(235,232,226,.55);stroke-width:.9;stroke-linecap:round}
+  .m4e{position:absolute;left:0;top:0;will-change:transform,opacity,filter}
+  .m4e svg{display:block;width:100%;height:auto}
+  .m4e .m-spin{transform-box:view-box;transform-origin:0 0;animation:m4espin .07s linear infinite}
   .m4e .m-rev{animation-direction:reverse}
   @keyframes m4espin{to{transform:rotate(360deg)}}
-  @keyframes m4ehover{50%{transform:translateY(-3px)}}
   @media (prefers-reduced-motion:reduce){.hero.assemble .fx-line,.hero.assemble .fx-fade,.hero.assemble .fx-drop{opacity:1;transform:none}.hero-fx{display:none}}
 
   /* services */
@@ -506,131 +505,156 @@
   (function(){
     var hero = document.querySelector('.hero.assemble'); if(!hero) return;
     if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){ hero.classList.remove('assemble'); return; }
-    var fx = hero.querySelector('.hero-fx'), beams = hero.querySelector('.hero-beams'), stage = hero.querySelector('.fx-stage');
+    var fx = hero.querySelector('.hero-fx'), tethersSvg = hero.querySelector('.hero-beams'), stage = hero.querySelector('.fx-stage');
     var markEl = hero.querySelector('.fx-drop');
-    var tpl = document.getElementById('m4e-tpl').innerHTML, NS='http://www.w3.org/2000/svg';
+    var tpl = document.getElementById('m4e-tpl').innerHTML, NS = 'http://www.w3.org/2000/svg';
     var lines = Array.prototype.slice.call(hero.querySelectorAll('.fx-line'));
-    var VB = {x:-36, y:30, w:472, h:200}, GIMBAL = {x:200, y:212};
-    var ISO = 'perspective(1400px) rotateX(62deg) rotateZ(-34deg) scale(.86)';   // AutoCAD-style isometric plan view
-    var ENTRY = 800, SCAN = 1900, EXIT = 800;
-    function ease(t){ return t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2; }
-    function easeOut(t){ return 1-Math.pow(1-t,3); }
-    function easeIn(t){ return t*t*t; }
+    var VB = {x:-36, y:30, w:472, h:200};
+    var FLAT = 84;                                          // degrees a line lies back before it is pulled up
+
+    // ---------- helpers ----------
+    function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
     function lerp(a,b,t){ return a+(b-a)*t; }
-    function tween(dur, fn){ return new Promise(function(res){ var t0=performance.now(); (function f(now){ var t=Math.min(1,(now-t0)/dur); fn(t); t<1?requestAnimationFrame(f):res(); })(t0); }); }
+    function easeOut(t){ return 1-Math.pow(1-t,3); }
+    function easeInOut(t){ return t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; }
+    function easeIn(t){ return t*t*t; }
+    function spring(t){ var c=1.25; return 1 + (c+1)*Math.pow(t-1,3) + c*Math.pow(t-1,2); }   // soft overshoot
+    function rnd(a,b){ return a + Math.random()*(b-a); }
+    function bez(p0,p1,p2,p3,t){ var u=1-t; return u*u*u*p0 + 3*u*u*t*p1 + 3*u*t*t*p2 + t*t*t*p3; }
     function wait(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
-    var hb0;
-    function rel(r){ var hb = hero.getBoundingClientRect(); return {x:r.left-hb.left, y:r.top-hb.top, r:r.right-hb.left, b:r.bottom-hb.top, w:r.width, h:r.height}; }
-    function makeDrone(i, w){
-      var d = document.createElement('div'); d.className='m4e'; d.style.width=w+'px';
-      d.innerHTML = '<div class="tilt">'+tpl.replace(/m-([a-z0-9]+)/g, function(m,k){ return (k==='spin'||k==='rev') ? m : 'm'+i+'-'+k; })+'</div>';
-      fx.appendChild(d); return d;
-    }
-    function droneObj(i, w){
-      var d = makeDrone(i, w), H = w*VB.h/VB.w;
-      var o = { el:d, tilt:d.querySelector('.tilt'), W:w, H:H, x:0, y:0, s:1,
-        gx:(GIMBAL.x-VB.x)/VB.w*w, gy:(GIMBAL.y-VB.y)/VB.h*H,
-        place:function(x,y,sc){ o.x=x; o.y=y; if(sc!=null) o.s=sc; d.style.transform='translate('+(x-w/2)+'px,'+y+'px) scale('+o.s+')'; } };
+    function tween(dur, fn){ return new Promise(function(res){ var t0=performance.now(); (function f(now){ var t=clamp((now-t0)/dur,0,1); fn(t); t<1?requestAnimationFrame(f):res(); })(t0); }); }
+    function hb(){ return hero.getBoundingClientRect(); }
+    function rel(r){ var h=hb(); return {x:r.left-h.left, y:r.top-h.top}; }
+    function path(){ var p=document.createElementNS(NS,'path'); tethersSvg.appendChild(p); return p; }
+    function sag(p, x1,y1,x2,y2, slack){ var mx=(x1+x2)/2, my=(y1+y2)/2 + slack; p.setAttribute('d','M'+x1+' '+y1+' Q'+mx+' '+my+' '+x2+' '+y2); }
+
+    // ---------- a drone: banks into its motion, blurs when fast, drifts when hovering ----------
+    var vw = hero.clientWidth, vh = hero.clientHeight, k = clamp(vw/1200, .55, 1);
+    function Drone(i, width, depth){
+      var el = document.createElement('div'); el.className='m4e';
+      el.innerHTML = tpl.replace(/m-([a-z0-9]+)/g, function(m,key){ return (key==='spin'||key==='rev') ? m : 'm'+i+'-'+key; });
+      var W = width*k*depth; el.style.width = W+'px'; fx.appendChild(el);
+      var o = { el:el, W:W, H:W*VB.h/VB.w, x:-999, y:-999, px:null, py:null, bank:0, scale:1, depth:depth, alpha:1,
+        ph:[rnd(0,6.28),rnd(0,6.28),rnd(0,6.28)],
+        draw:function(x,y,extra){                       // x,y = centre of the drone
+          var vx = o.px==null ? 0 : x-o.px, vy = o.py==null ? 0 : y-o.py; o.px=x; o.py=y;
+          o.bank = lerp(o.bank, clamp(vx*1.6, -28, 28), .18);
+          var speed = Math.sqrt(vx*vx+vy*vy), blur = clamp((speed-6)*.09, 0, 2.6) + (extra&&extra.blur||0);
+          var pitch = 1 - clamp(Math.abs(vy)*.004, 0, .08);
+          o.x=x; o.y=y;
+          el.style.transform = 'translate('+(x-o.W/2)+'px,'+(y-o.H/2)+'px) rotate('+o.bank+'deg) scale('+o.scale+','+(o.scale*pitch)+')';
+          el.style.filter = 'drop-shadow(0 '+(14*o.depth)+'px '+(16*o.depth)+'px rgba(0,0,0,.55)) brightness('+(0.78+0.22*o.depth)+') blur('+blur.toFixed(2)+'px)';
+          el.style.opacity = o.alpha;
+        },
+        jitter:function(t, amp){ return { x: amp*(Math.sin(t*2.1+o.ph[0]) + .5*Math.sin(t*5.3+o.ph[1])), y: amp*(Math.sin(t*2.7+o.ph[2]) + .4*Math.sin(t*6.1+o.ph[0])) }; },
+        belly:function(){ return { x:o.x, y:o.y + o.H*.32*o.scale }; },
+        remove:function(){ el.remove(); }
+      };
       return o;
     }
-    function line(stroke, width){ var l=document.createElementNS(NS,'line'); l.setAttribute('stroke',stroke); l.setAttribute('stroke-width',width); beams.appendChild(l); return l; }
-    function setLine(l,x1,y1,x2,y2){ l.setAttribute('x1',x1); l.setAttribute('y1',y1); l.setAttribute('x2',x2); l.setAttribute('y2',y2); }
 
-    var vw = hero.clientWidth, vh = hero.clientHeight, k = Math.min(1, vw/1100);
-    var plan = [
-      { w:190, side:'above', from:[-.25,-.2],  to:[-.3,-.4] },
-      { w:140, side:'below', from:[1.25,.3],   to:[1.3,.2] },
-      { w:140, side:'below', from:[-.25,1.1],  to:[-.3,.9] },
-      { w:150, side:'below', from:[1.25,1.15], to:[1.3,1.3] }
-    ];
-
-    function runLine(el, i, m){
-      var P = plan[i], d = droneObj(i, Math.round(P.w*Math.max(.6,k))), below = P.side==='below';
-      var mk = document.createElement('span'); mk.className='fx-mark'; el.appendChild(mk);
-      var beam = line('rgba(255,90,80,.55)','1.2'); beam.style.filter='drop-shadow(0 0 4px rgba(255,60,50,.8))'; beam.style.opacity=0;
-      function target(bx){                     // where the build edge is right now, after the stage's 3D orbit
-        mk.style.left = (bx - m.elL) + 'px';
-        var r = rel(mk.getBoundingClientRect());
-        return { x:(r.x+r.r)/2, top:r.y, bot:r.b, mid:(r.y+r.b)/2 };
-      }
-      function hoverFor(t){ return below ? t.bot + 6 : t.top - d.H - 10; }
-      d.place(P.from[0]*vw, P.from[1]*vh);
-      var t0 = target(m.x);
-      var sx=d.x, sy=d.y;
-      d.tilt.style.transform='rotate('+(m.x>sx?10:-10)+'deg)';
-      return tween(ENTRY,function(t){ var e=easeOut(t), tg=target(m.x); d.place(lerp(sx,tg.x,e), lerp(sy,hoverFor(tg),e)); })
-      .then(function(){
-        d.tilt.style.transform='rotate(5deg)'; beam.style.opacity=1;
-        return tween(SCAN,function(t){
-          var e = ease(t), bx = m.x + m.w*e, tg = target(bx);
-          el.style.opacity = Math.min(1, e*3);
-          el.style.clipPath = 'inset(-40% '+Math.max(0, m.elR-bx)+'px -40% 0)';
-          d.place(tg.x, hoverFor(tg));
-          setLine(beam, d.x - d.W/2 + d.W/2, d.y + (below ? d.H*.18 : d.gy), tg.x, tg.mid);
-        });
-      }).then(function(){
-        el.style.clipPath=''; el.style.opacity=''; mk.remove();
-        beam.style.transition='opacity .25s'; beam.style.opacity=0;
-        var x0=d.x, y0=d.y, x1=P.to[0]*vw, y1=P.to[1]*vh;
-        d.tilt.style.transform='rotate('+(x1>x0?12:-12)+'deg)';
-        tween(EXIT,function(t){ var e=easeIn(t); d.place(lerp(x0,x1,e), lerp(y0,y1,e)); }).then(function(){ d.el.remove(); beam.remove(); });
-      });
+    // fly along a loose cubic bezier from where the drone is to a (possibly moving) target
+    function flyTo(d, getTarget, dur, wild){
+      var x0=d.x, y0=d.y, T=getTarget();
+      var c1={x:x0+rnd(-1,1)*vw*wild, y:y0+rnd(-.6,.6)*vh*wild}, c2={x:T.x+rnd(-1,1)*vw*wild*.6, y:T.y+rnd(-.8,.2)*vh*wild};
+      return tween(dur,function(t){ var e=easeInOut(t), T=getTarget(), j=d.jitter(t*dur/1000, 3*e);
+        d.draw(bez(x0,c1.x,c2.x,T.x,e)+j.x, bez(y0,c1.y,c2.y,T.y,e)+j.y); });
     }
 
-    function dropLogo(){
-      var img = markEl.querySelector('img');
-      var fin = rel(markEl.getBoundingClientRect());           // final resting place of the logo
-      var d = droneObj(9, Math.round(170*Math.max(.6,k)));
-      var gap = 34*Math.max(.6,k);                              // tether length below the drone
-      var startY = -fin.h - d.H - gap - 60, cx = fin.x + fin.w/2;
-      var tethers = [line('rgba(230,230,235,.85)','1'), line('rgba(230,230,235,.85)','1'), line('rgba(230,230,235,.85)','1'), line('rgba(230,230,235,.85)','1')];
-      function rig(dy, sway){
-        // logo offset from its final spot; drone hangs above it
-        markEl.style.transform = 'translate('+sway+'px,'+dy+'px) rotate('+(sway*.12)+'deg)';
-        var lx = fin.x + sway, ly = fin.y + dy;
-        d.place(cx + sway*.6, ly - gap - d.H*.8);
-        var ax = d.x - d.W*.18, bx2 = d.x + d.W*.18, ay = d.y + d.H*.78;
-        setLine(tethers[0], ax, ay, lx+8, ly+6); setLine(tethers[1], bx2, ay, lx+fin.w-8, ly+6);
-        setLine(tethers[2], ax+4, ay, lx+fin.w*.3, ly+2); setLine(tethers[3], bx2-4, ay, lx+fin.w*.7, ly+2);
-      }
-      markEl.style.opacity = 1; markEl.style.transition='none';
-      rig(startY, 0);
-      return tween(1300,function(t){ var e=easeOut(t); rig(lerp(startY,0,e), Math.sin(t*Math.PI*2.2)*14*(1-e)); })
-      .then(function(){ markEl.style.transform=''; return wait(220); })
-      .then(function(){
-        // release: tethers drop away
-        return tween(260,function(t){ tethers.forEach(function(l){ l.style.opacity = 1-t; }); d.place(d.x, d.y - 10*t); });
+    // ---------- pins: track points on a line through its 3D rotation ----------
+    function pin(el, leftPx, topPx){ var s=document.createElement('span'); s.className='fx-pin'; s.style.left=leftPx+'px'; s.style.top=topPx+'px'; el.appendChild(s); return s; }
+    function at(p){ return rel(p.getBoundingClientRect()); }
+    function setLine(el, deg, blur, op){ el.style.transform='perspective(900px) rotateX('+deg+'deg)'; el.style.filter = blur>0.05 ? 'blur('+blur.toFixed(2)+'px)' : ''; el.style.opacity=op; }
+
+    // ---------- one line: drone arrives, hooks two tethers, pulls the line upright, lets go, scatters ----------
+    var entries = [[-.15,-.25],[1.2,-.2],[-.25,.75],[1.25,.95],[.3,1.25],[.85,-.3]];
+    function liftLine(el, i, delay){
+      var r = document.createRange(); r.selectNodeContents(el);
+      var tb = r.getBoundingClientRect(), eb = el.getBoundingClientRect();
+      var L = tb.left-eb.left, R = tb.right-eb.left, top = tb.top-eb.top;
+      var pL = pin(el, L+4, top), pR = pin(el, R-4, top);
+      var depth = [1.12,.92,.86,.96][i] || .9;
+      var d = Drone(i, i===0 ? 175 : 140, depth);
+      var e0 = entries[(i*2+Math.floor(rnd(0,2)))%entries.length];
+      d.draw(e0[0]*vw, e0[1]*vh);
+      var tL = path(), tR = path(); tL.style.opacity=0; tR.style.opacity=0;
+      var hang = (i===0 ? 70 : 52)*k;                         // drone height above the line's top edge
+      var frac = [.5,.74,.26,.7][i] || .5;                    // drones grab lines off-centre so they don't stack in a column
+      function anchor(){ var a=at(pL), b=at(pR); return { x:lerp(a.x,b.x,frac), y:Math.min(a.y,b.y) - hang, a:a, b:b }; }
+      function tethers(slack, op){ var A=anchor(), B=d.belly(); sag(tL, B.x-6, B.y, A.a.x, A.a.y, slack); sag(tR, B.x+6, B.y, A.b.x, A.b.y, slack); tL.style.opacity=op; tR.style.opacity=op; }
+      setLine(el, FLAT, 7, 0);
+      return wait(delay).then(function(){
+        // fast, loose approach
+        return flyTo(d, anchor, rnd(950,1250), .45);
       }).then(function(){
-        tethers.forEach(function(l){ l.remove(); });
-        d.tilt.style.transform='rotate(0deg)';
-        // fly straight out at the viewer: grow fast, blur, vanish
-        var x0=d.x, y0=d.y, cxs = vw/2, cys = vh*.32;
-        return tween(700,function(t){ var e=easeIn(t); d.place(lerp(x0,cxs,e), lerp(y0, cys, e), 1+e*11); d.el.style.opacity = 1-Math.max(0,(t-.45)/.55); d.el.style.filter='drop-shadow(0 18px 18px rgba(0,0,0,.55)) blur('+(e*6)+'px)'; });
-      }).then(function(){ d.el.remove(); });
+        // hook up: tethers snap taut, line comes into focus
+        return tween(260,function(t){ var A=anchor(), j=d.jitter(performance.now()/1000,2); d.draw(A.x+j.x, A.y+j.y); tethers(lerp(26,4,t), t); setLine(el, FLAT, lerp(7,4,t), t*.85); });
+      }).then(function(){
+        // pull up with a little overshoot; drone climbs as the line rises
+        var dur = rnd(1050,1300);
+        return tween(dur,function(t){
+          var e = spring(t), deg = FLAT*(1-e), A = anchor(), j = d.jitter(performance.now()/1000, 2.5);
+          setLine(el, deg, 4*(1-easeOut(t)), clamp(.85+t,0,1));
+          d.draw(A.x+j.x, A.y - 10*Math.sin(t*Math.PI) + j.y);
+          tethers(2, 1);
+        });
+      }).then(function(){
+        setLine(el, 0, 0, 1); el.style.transform=''; el.style.filter=''; el.style.opacity='';
+        // release: tethers go slack and fade, drone pops up and scatters
+        var x0=d.x, y0=d.y, ex = (i%2 ? 1.25 : -.25)*vw + rnd(-80,80), ey = rnd(-.35,.15)*vh;
+        var c1 = {x:x0 + rnd(-140,140), y:y0 - rnd(60,160)}, c2 = {x:lerp(x0,ex,.6)+rnd(-200,200), y:lerp(y0,ey,.5)+rnd(-120,120)};
+        tween(380,function(t){ tethers(lerp(2,40,t), 1-t); });
+        return tween(rnd(850,1100),function(t){ var e=easeIn(t)*.75+t*.25; d.draw(bez(x0,c1.x,c2.x,ex,e), bez(y0,c1.y,c2.y,ey,e)); });
+      }).then(function(){ d.remove(); tL.remove(); tR.remove(); pL.remove(); pR.remove(); });
+    }
+
+    // ---------- logo mark: lowered on four tethers, then the drone flies out past the viewer ----------
+    function dropLogo(){
+      var finR = rel(markEl.getBoundingClientRect()), fw = markEl.offsetWidth, fh = markEl.offsetHeight;
+      var d = Drone(9, 130, 1.05), gap = 30*k;
+      var ts = [path(),path(),path(),path()];
+      var startY = -fh - d.H - gap - 80;
+      d.draw(finR.x + fw/2 + rnd(-200,200), startY - 120);
+      markEl.style.transition='none'; markEl.style.opacity=1;
+      function rig(dy, sway, rot){
+        markEl.style.transform='translate('+sway+'px,'+dy+'px) rotate('+rot+'deg)';
+        var lx = finR.x + sway, ly = finR.y + dy;
+        var B = d.belly(), pts = [[lx+6,ly+4],[lx+fw*.33,ly],[lx+fw*.67,ly],[lx+fw-6,ly+4]];
+        ts.forEach(function(p,n){ sag(p, B.x + (n-1.5)*5, B.y, pts[n][0], pts[n][1], 1.5); });
+      }
+      var t0 = performance.now();
+      return tween(1350,function(t){
+        var e = easeOut(t), dy = lerp(startY,0,e), sway = Math.sin(t*Math.PI*2.4)*18*(1-e);
+        var j = d.jitter((performance.now()-t0)/1000, 2);
+        d.draw(finR.x + fw/2 + sway*.7 + j.x, finR.y + dy - gap - d.H*.32 + j.y);
+        rig(dy, sway, sway*.15);
+      }).then(function(){ markEl.style.transform=''; return wait(180); })
+      .then(function(){
+        var x0=d.x, y0=d.y;
+        return tween(300,function(t){ ts.forEach(function(p,n){ var B=d.belly(); sag(p, B.x+(n-1.5)*5, B.y, finR.x + [6,fw*.33,fw*.67,fw-6][n], finR.y, lerp(1.5,30,t)); p.style.opacity=1-t; }); d.draw(x0, y0 - 14*easeOut(t)); });
+      }).then(function(){
+        ts.forEach(function(p){ p.remove(); });
+        // straight at the viewer: grows, blurs out of focus, gone
+        var x0=d.x, y0=d.y, tx=vw*.5+rnd(-60,60), ty=vh*.42;
+        return tween(720,function(t){ var e=easeIn(t); d.scale = 1 + e*12; d.alpha = 1-clamp((t-.5)/.5,0,1);
+          d.draw(lerp(x0,tx,e), lerp(y0,ty,e), {blur: e*10}); });
+      }).then(function(){ d.remove(); });
     }
 
     function start(){
-      // measure every line in its final, upright pose
-      stage.style.transform='none';
-      var ms = lines.map(function(el){
-        var r = document.createRange(); r.selectNodeContents(el);
-        var tb = rel(r.getBoundingClientRect()), eb = rel(el.getBoundingClientRect());
-        return { x:tb.x, y:tb.y, w:tb.w, h:tb.h, elL:eb.x, elR:eb.r };
-      });
-      lines.forEach(function(el){ el.style.opacity=0; });
-      markEl.style.opacity=0;
       var fades = hero.querySelectorAll('.fx-fade');
-      fades.forEach(function(f){ f.style.opacity=0; f.style.transform='translateY(10px)'; });
-      stage.style.transform = ISO;
+      fades.forEach(function(f){ f.style.opacity=0; f.style.transform='translateY(14px)'; });
+      markEl.style.opacity=0;
+      lines.forEach(function(el){ el.style.position='relative'; });
       hero.classList.remove('assemble');
-      // orbit the whole block from isometric up to front view while the drones scan
-      wait(ENTRY*.6).then(function(){
-        return tween(SCAN+ENTRY*.4,function(t){ var e=ease(t);
-          stage.style.transform = 'perspective(1400px) rotateX('+lerp(62,0,e)+'deg) rotateZ('+lerp(-34,0,e)+'deg) scale('+lerp(.86,1,e)+')'; });
-      }).then(function(){ stage.style.transform=''; });
-      Promise.all(lines.map(function(el,i){ return runLine(el,i,ms[i]); }))
-      .then(dropLogo)
-      .then(function(){ for(var j=0;j<fades.length;j++){ fades[j].style.transitionDelay=j*150+'ms'; fades[j].style.opacity=''; fades[j].style.transform=''; } });
+      // the whole block settles from a slight downward camera angle while the lines are pulled up
+      stage.style.transform='perspective(1600px) rotateX(16deg) translateY(18px)';
+      tween(3000,function(t){ var e=easeInOut(t); stage.style.transform='perspective(1600px) rotateX('+lerp(16,0,e)+'deg) translateY('+lerp(18,0,e)+'px)'; })
+        .then(function(){ stage.style.transform=''; });
+      var delays = lines.map(function(){ return rnd(0,320); });
+      Promise.all(lines.map(function(el,i){ return liftLine(el,i,delays[i]); }))
+        .then(dropLogo)
+        .then(function(){ fades.forEach(function(f,j){ f.style.transitionDelay=j*140+'ms'; f.style.opacity=''; f.style.transform=''; }); });
     }
     if(document.fonts && document.fonts.ready){ document.fonts.ready.then(start); } else { window.addEventListener('load', start); }
   })();

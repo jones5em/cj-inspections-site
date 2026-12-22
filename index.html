@@ -193,6 +193,7 @@
   @media (prefers-reduced-motion:reduce){.tile .cover,.fdrone,.laser{display:none}.tile figcaption{opacity:1}}
   @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
 </style>
+<link rel="stylesheet" href="assets/extras.css">
 </head>
 <body>
 
@@ -206,10 +207,14 @@
       <li><a href="#services">Services</a></li>
       <li><a href="#fleet">Fleet</a></li>
       <li><a href="#work">Work</a></li>
-      <li><a href="#process">Process</a></li>
+      <li><a href="report.html">Sample Report</a></li>
+      <li><a href="#book">Book</a></li>
       <li><a href="#contact">Contact</a></li>
     </ul>
-    <a href="#contact" class="btn btn-gold">Request Quote</a>
+    <div class="nav-right">
+      <a class="nav-call" href="tel:+17407169080" aria-label="Call (740) 716-9080"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg><span>(740) 716-9080</span></a>
+      <a href="#book" class="btn btn-gold">Request Quote</a>
+    </div>
   </nav>
 </header>
 
@@ -391,6 +396,7 @@
       <div class="center reveal">
         <div class="eyebrow">Recent Work</div>
         <h2>From the field.</h2>
+        <p class="lead">See exactly what you get: <a class="link" style="color:#8A6430" href="report.html">Flip through a sample report</a></p>
       </div>
       <div class="gal-wrap">
         <div class="gallery">
@@ -458,6 +464,59 @@
         <div class="reveal"><div class="num">02</div><h3>Plan</h3><p>We check airspace, watch the weather and plan the flight around the data you need.</p></div>
         <div class="reveal"><div class="num">03</div><h3>Fly</h3><p>On-site capture with the right aircraft and sensor for the job.</p></div>
         <div class="reveal"><div class="num">04</div><h3>Deliver</h3><p>Processed images, maps, models or a written report, ready to use.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="book" class="gray">
+    <div class="wrap">
+      <div class="center reveal">
+        <div class="eyebrow">Book a Flight</div>
+        <h2>Pick a day. We&#39;ll handle the rest.</h2>
+        <p class="lead">Choose a date and time that works for you. Thermal surveys fly after sunset, so evening slots are open every day we fly.</p>
+      </div>
+      <div class="book">
+        <div class="panel reveal">
+          <div class="cal-head">
+            <h3 id="cal-title" aria-live="polite">Month</h3>
+            <div class="cal-nav">
+              <button type="button" id="cal-prev" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <button type="button" id="cal-next" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+            </div>
+          </div>
+          <div class="cal-grid" id="cal"><div id="cal-grid" style="display:contents"></div></div>
+          <div class="slots-title" id="slots-title">Pick a date to see times</div>
+          <div class="slots" id="slots"></div>
+        </div>
+        <div class="panel reveal">
+          <form id="book-form" style="display:grid;gap:14px">
+            <div class="summary" id="book-summary"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Choose a date and time on the calendar</span></div>
+            <label>Service
+              <select name="service">
+                <option>Thermal Imaging</option>
+                <option>Roof / Damage Report</option>
+                <option>Orthomosaic</option>
+                <option>3D Mapping</option>
+                <option>Aerial Survey Data</option>
+                <option>Real Estate Media</option>
+                <option>Not sure yet</option>
+              </select>
+            </label>
+            <label>Site address or location<input name="site" required placeholder="Street, city"></label>
+            <label>Name<input name="name" autocomplete="name" required></label>
+            <label>Mobile number<input name="phone" type="tel" autocomplete="tel" required placeholder="So we can text your confirmation"></label>
+            <label>Notes<textarea name="notes" placeholder="Roof size, access, what you&#39;re trying to find"></textarea></label>
+            <button class="btn btn-dark" type="submit">Request This Time</button>
+            <p class="note">Sends your request to our phone. We confirm every booking by text, usually within a few hours.</p>
+          </form>
+          <div class="confirm" id="book-done" aria-live="polite">
+            <div class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+            <h3>Request ready to send</h3>
+            <p>Hit send in the message that just opened. We&#39;ll text you to confirm <strong data-when></strong>.</p>
+            <button class="btn btn-gold" type="button" data-resend>Open message again</button>
+            <button class="btn btn-plain" type="button" data-again>Edit request</button>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -771,5 +830,6 @@
     window.location.href = 'mailto:contact@caudilljones.com?subject=' + encodeURIComponent('Quote request: ' + f.service.value) + '&body=' + encodeURIComponent(body);
   });
 </script>
+<script src="assets/extras.js"></script>
 </body>
 </html>

@@ -1,0 +1,100 @@
+/* Shared add-ons for every page: click-to-call in the header, the mobile call/quote bar,
+   the booking calendar and the text-us chat widget. Uses the page's :root brand variables. */
+
+/* ---------- header click-to-call ---------- */
+.nav-right{display:flex;align-items:center;gap:14px}
+.nav-call{display:inline-flex;align-items:center;gap:7px;color:#f5f5f7;font-size:.82rem;font-weight:500;letter-spacing:-.01em;padding:6px 10px;border-radius:980px;transition:background .2s,color .2s}
+.nav-call:hover{background:rgba(255,255,255,.08);color:var(--gold)}
+.nav-call svg{width:15px;height:15px;stroke:var(--gold);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+@media(max-width:760px){
+  .nav-call{width:38px;height:38px;justify-content:center;padding:0;background:rgba(255,255,255,.08)}
+  .nav-call span{display:none}
+}
+
+/* ---------- mobile sticky call / quote bar ---------- */
+.mbar{display:none}
+@media(max-width:760px){
+  .mbar{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:70;
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(22,22,23,.82);
+    backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:1px solid rgba(255,255,255,.08);
+    transform:translateY(110%);transition:transform .45s var(--ease)}
+  .mbar.show{transform:none}
+  .mbar a{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:980px;font-size:1rem;font-weight:600;letter-spacing:-.01em}
+  .mbar .call{background:rgba(255,255,255,.1);color:#f5f5f7;border:1px solid rgba(255,255,255,.12)}
+  .mbar .call svg{width:18px;height:18px;stroke:var(--gold);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .mbar .quote{background:var(--shine);color:#2a1f10;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+  body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  footer{padding-bottom:28px}
+}
+
+/* ---------- booking ---------- */
+.book{display:grid;grid-template-columns:1.05fr .95fr;gap:24px;margin-top:56px;align-items:start}
+@media(max-width:900px){.book{grid-template-columns:1fr}}
+.panel{background:var(--white);border-radius:28px;padding:32px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 40px 80px -40px rgba(0,0,0,.22)}
+@media(max-width:600px){.panel{padding:22px;border-radius:22px}}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.cal-head h3{font-size:1.3rem;font-weight:600;letter-spacing:-.02em}
+.cal-nav{display:flex;gap:8px}
+.cal-nav button{width:40px;height:40px;border-radius:50%;border:0;background:var(--paper);cursor:pointer;display:grid;place-items:center;transition:background .2s}
+.cal-nav button:hover:not(:disabled){background:#e8e8ed}
+.cal-nav button:disabled{opacity:.35;cursor:default}
+.cal-nav svg{width:16px;height:16px;stroke:var(--text);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.cal-grid .dow{font-size:.72rem;color:var(--muted);font-weight:600;padding-bottom:6px;letter-spacing:.04em}
+.cal-grid button{aspect-ratio:1;min-height:40px;border:0;border-radius:50%;background:none;font:inherit;font-size:.95rem;color:var(--text);cursor:pointer;transition:background .2s,color .2s}
+.cal-grid button:hover:not(:disabled){background:var(--paper)}
+.cal-grid button:disabled{color:#c7c7cc;cursor:default}
+.cal-grid button.today{font-weight:700}
+.cal-grid button.sel{background:var(--char);color:#fff}
+.slots-title{font-size:.82rem;color:var(--muted);font-weight:500;margin:26px 0 10px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.slots button{padding:12px 10px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-size:.92rem;cursor:pointer;transition:border-color .2s,background .2s}
+.slots button:hover{border-color:var(--gold)}
+.slots button.sel{background:var(--char);color:#fff;border-color:var(--char)}
+.slots small{display:block;font-size:.72rem;color:var(--muted);margin-top:2px}
+.slots button.sel small{color:var(--muted-dark)}
+.slots-empty{color:var(--muted);font-size:.92rem}
+.book form{background:none;box-shadow:none;padding:0;border-radius:0;backdrop-filter:none}
+.book .summary{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:var(--paper);font-size:.95rem;margin-bottom:6px}
+.book .summary svg{width:20px;height:20px;stroke:var(--gold-lo);fill:none;stroke-width:1.8;flex-shrink:0}
+.book .note{font-size:.8rem;color:var(--muted);line-height:1.45}
+.confirm{display:none;text-align:center;padding:12px 4px}
+.confirm.show{display:block}
+.confirm .tick{width:56px;height:56px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;background:var(--shine);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.confirm .tick svg{width:26px;height:26px;stroke:#2a1f10;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.confirm h3{font-size:1.4rem;font-weight:600;letter-spacing:-.02em;margin-bottom:6px}
+.confirm p{color:var(--muted);font-size:.95rem;margin-bottom:18px}
+.confirm .btn{margin:4px}
+.btn-plain{background:var(--paper);color:var(--text)}
+.btn-plain:hover{background:#e8e8ed}
+
+/* ---------- text-us chat widget ---------- */
+.chat-fab{position:fixed;right:20px;bottom:20px;z-index:80;width:58px;height:58px;border-radius:50%;border:0;cursor:pointer;
+  background:var(--shine);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 14px 30px -10px rgba(0,0,0,.45);display:grid;place-items:center;transition:transform .3s var(--ease)}
+.chat-fab:hover{transform:scale(1.06)}
+.chat-fab svg{width:26px;height:26px;stroke:#2a1f10;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:760px){.chat-fab{bottom:calc(86px + env(safe-area-inset-bottom));right:14px;width:54px;height:54px}}
+.chat{position:fixed;right:20px;bottom:92px;z-index:81;width:min(360px,calc(100vw - 28px));border-radius:24px;overflow:hidden;
+  background:rgba(255,255,255,.92);backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px);
+  box-shadow:0 1px 2px rgba(0,0,0,.06),0 40px 80px -30px rgba(0,0,0,.45);transform-origin:bottom right;
+  opacity:0;transform:translateY(12px) scale(.96);pointer-events:none;transition:opacity .3s var(--ease),transform .3s var(--ease)}
+.chat.open{opacity:1;transform:none;pointer-events:auto}
+@media(max-width:760px){.chat{right:14px;bottom:calc(150px + env(safe-area-inset-bottom))}}
+.chat-top{display:flex;align-items:center;gap:12px;padding:16px 18px;background:var(--char);color:#f5f5f7}
+.chat-top img{width:34px;height:34px;border-radius:6px}
+.chat-top strong{display:block;font-size:.95rem;font-weight:600;letter-spacing:-.01em}
+.chat-top small{font-size:.75rem;color:var(--muted-dark)}
+.chat-top button{margin-left:auto;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.1);cursor:pointer;display:grid;place-items:center}
+.chat-top button svg{width:14px;height:14px;stroke:#f5f5f7;fill:none;stroke-width:2;stroke-linecap:round}
+.chat-body{padding:16px 18px;display:grid;gap:10px}
+.bubble{max-width:85%;padding:10px 14px;border-radius:18px 18px 18px 6px;background:var(--paper);font-size:.92rem;line-height:1.4}
+.bubble.me{justify-self:end;border-radius:18px 18px 6px 18px;background:#e9dcc4}
+.chat form{background:none;box-shadow:none;border-radius:0;padding:0 18px 18px;gap:8px;backdrop-filter:none}
+.chat input,.chat textarea{margin-top:0;background:#fff;border:1px solid var(--line)}
+.chat textarea{min-height:76px}
+.chat .row{display:flex;gap:8px}
+.chat .row .btn{flex:1;justify-content:center;padding:12px}
+.chat .fine{font-size:.72rem;color:var(--muted);text-align:center}
+
+/* phones: the bottom bar carries Get a Quote, so the header keeps just the logo and the call button */
+@media(max-width:760px){ .nav-right .btn{display:none} }

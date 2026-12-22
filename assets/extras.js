@@ -17,7 +17,7 @@
 
   // ---------- mobile sticky bar ----------
   var bar = document.createElement('div'); bar.className = 'mbar';
-  bar.innerHTML = '<a class="call" href="tel:' + PHONE + '">' + ICON_PHONE + 'Call</a><a class="quote" href="' + base + '#book">Get a Quote</a>';
+  bar.innerHTML = '<a class="call" href="tel:' + PHONE + '">' + ICON_PHONE + 'Call</a><a class="quote" href="' + base + '#quote">Get a Quote</a>';
   document.body.appendChild(bar);
   setTimeout(function(){ bar.classList.add('show'); }, 600);
 
@@ -79,22 +79,24 @@
     grid.innerHTML = html;
   }
   function drawSummary(){
-    summary.querySelector('span').textContent = picked ? fmt(picked) : 'Choose a date on the calendar';
+    summary.querySelector('span').textContent = picked ? 'Preferred date: ' + fmt(picked) : 'Date: flexible (pick one on the calendar)';
   }
   grid.addEventListener('click', function(e){ var b = e.target.closest('button[data-d]'); if(!b || b.disabled) return;
-    picked = new Date(+b.getAttribute('data-d')); drawCal(); drawSummary(); });
+    var d = new Date(+b.getAttribute('data-d')); picked = (picked && +picked === +d) ? null : d;   // tap a picked day again to clear it
+    drawCal(); drawSummary(); });
   prev.addEventListener('click', function(){ view = new Date(view.getFullYear(), view.getMonth()-1, 1); drawCal(); });
   next.addEventListener('click', function(){ view = new Date(view.getFullYear(), view.getMonth()+1, 1); drawCal(); });
   form.addEventListener('submit', function(e){
     e.preventDefault();
-    if(!picked){ summary.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:300}); return; }
     var f = form; if(!f.checkValidity()){ f.reportValidity(); return; }
-    var body = 'Booking request\n' + fmt(picked) + '\nService: ' + f.service.value + '\nSite: ' + f.site.value +
+    var when = picked ? fmt(picked) : 'Flexible';
+    var body = 'Quote request\nPreferred date: ' + when + '\nService: ' + f.service.value + '\nSite: ' + f.site.value +
       '\nName: ' + f.name.value + '\nPhone: ' + f.phone.value + (f.notes.value ? '\nNotes: ' + f.notes.value : '') + '\n(sent from caudilljones.com)';
     form.style.display = 'none'; done.classList.add('show');
-    done.querySelector('[data-when]').textContent = fmt(picked);
-    done.querySelector('[data-resend]').onclick = function(){ send('Booking request: ' + fmt(picked), body); };
-    send('Booking request: ' + fmt(picked), body);
+    done.querySelector('[data-when]').textContent = picked ? fmt(picked) : '';
+    done.querySelector('[data-when-wrap]').style.display = picked ? '' : 'none';
+    done.querySelector('[data-resend]').onclick = function(){ send('Quote request: ' + f.service.value, body); };
+    send('Quote request: ' + f.service.value, body);
   });
   done.querySelector('[data-again]').addEventListener('click', function(){ done.classList.remove('show'); form.style.display=''; });
   drawCal(); drawSummary();

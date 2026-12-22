@@ -53,19 +53,14 @@
 
   // ---------- booking calendar (home page only) ----------
   var cal = document.getElementById('cal'); if(!cal) return;
-  var SLOTS = {   // Mon–Sat. Thermal surveys fly after sunset, so evenings are offered every day.
-    weekday: [['8:00 AM','Daylight'],['10:30 AM','Daylight'],['1:00 PM','Daylight'],['3:30 PM','Daylight'],['After sunset','Thermal flights']],
-    saturday: [['9:00 AM','Daylight'],['11:30 AM','Daylight'],['After sunset','Thermal flights']]
-  };
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   var today = new Date(); today.setHours(0,0,0,0);
   var first = new Date(today); first.setDate(first.getDate() + 2);                 // 48 h lead time
   var last = new Date(today); last.setDate(last.getDate() + 60);
   var view = new Date(today.getFullYear(), today.getMonth(), 1);
-  var picked = null, slot = null;
+  var picked = null;
   var grid = document.getElementById('cal-grid'), title = document.getElementById('cal-title');
   var prev = document.getElementById('cal-prev'), next = document.getElementById('cal-next');
-  var slotsEl = document.getElementById('slots'), slotsTitle = document.getElementById('slots-title');
   var summary = document.getElementById('book-summary'), form = document.getElementById('book-form'), done = document.getElementById('book-done');
   function fmt(d){ return d.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'}); }
   function open(d){ return d >= first && d <= last && d.getDay() !== 0; }
@@ -83,33 +78,24 @@
     }
     grid.innerHTML = html;
   }
-  function drawSlots(){
-    if(!picked){ slotsTitle.textContent = 'Pick a date to see times'; slotsEl.innerHTML = ''; return; }
-    slotsTitle.textContent = 'Available on ' + fmt(picked);
-    var list = picked.getDay() === 6 ? SLOTS.saturday : SLOTS.weekday;
-    slotsEl.innerHTML = list.map(function(s){ var on = slot === s[0];
-      return '<button type="button" class="'+(on?'sel':'')+'" data-s="'+s[0]+'"'+(on?' aria-pressed="true"':'')+'>'+s[0]+'<small>'+s[1]+'</small></button>'; }).join('');
-  }
   function drawSummary(){
-    summary.querySelector('span').textContent = picked && slot ? fmt(picked) + ' \u00b7 ' + slot : 'Choose a date and time on the calendar';
+    summary.querySelector('span').textContent = picked ? fmt(picked) : 'Choose a date on the calendar';
   }
   grid.addEventListener('click', function(e){ var b = e.target.closest('button[data-d]'); if(!b || b.disabled) return;
-    picked = new Date(+b.getAttribute('data-d')); slot = null; drawCal(); drawSlots(); drawSummary(); });
-  slotsEl.addEventListener('click', function(e){ var b = e.target.closest('button[data-s]'); if(!b) return;
-    slot = b.getAttribute('data-s'); drawSlots(); drawSummary(); });
+    picked = new Date(+b.getAttribute('data-d')); drawCal(); drawSummary(); });
   prev.addEventListener('click', function(){ view = new Date(view.getFullYear(), view.getMonth()-1, 1); drawCal(); });
   next.addEventListener('click', function(){ view = new Date(view.getFullYear(), view.getMonth()+1, 1); drawCal(); });
   form.addEventListener('submit', function(e){
     e.preventDefault();
-    if(!picked || !slot){ summary.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:300}); return; }
+    if(!picked){ summary.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:300}); return; }
     var f = form; if(!f.checkValidity()){ f.reportValidity(); return; }
-    var body = 'Booking request\n' + fmt(picked) + ', ' + slot + '\nService: ' + f.service.value + '\nSite: ' + f.site.value +
+    var body = 'Booking request\n' + fmt(picked) + '\nService: ' + f.service.value + '\nSite: ' + f.site.value +
       '\nName: ' + f.name.value + '\nPhone: ' + f.phone.value + (f.notes.value ? '\nNotes: ' + f.notes.value : '') + '\n(sent from caudilljones.com)';
     form.style.display = 'none'; done.classList.add('show');
-    done.querySelector('[data-when]').textContent = fmt(picked) + ' at ' + slot;
+    done.querySelector('[data-when]').textContent = fmt(picked);
     done.querySelector('[data-resend]').onclick = function(){ send('Booking request: ' + fmt(picked), body); };
-    send('Booking request: ' + fmt(picked) + ', ' + slot, body);
+    send('Booking request: ' + fmt(picked), body);
   });
   done.querySelector('[data-again]').addEventListener('click', function(){ done.classList.remove('show'); form.style.display=''; });
-  drawCal(); drawSlots(); drawSummary();
+  drawCal(); drawSummary();
 })();

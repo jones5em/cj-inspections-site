@@ -79,7 +79,7 @@
     grid.innerHTML = html;
   }
   function drawSummary(){
-    summary.querySelector('span').textContent = picked ? 'Preferred date: ' + fmt(picked) : 'Date: flexible (pick one on the calendar)';
+    summary.querySelector('span').textContent = picked ? 'Preferred date: ' + fmt(picked) : 'Date: flexible';
   }
   grid.addEventListener('click', function(e){ var b = e.target.closest('button[data-d]'); if(!b || b.disabled) return;
     var d = new Date(+b.getAttribute('data-d')); picked = (picked && +picked === +d) ? null : d;   // tap a picked day again to clear it
